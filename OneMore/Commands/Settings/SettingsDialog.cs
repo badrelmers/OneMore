@@ -274,33 +274,45 @@ namespace River.OneMoreAddIn.Settings
 			}
 			else
 			{
-				sheet = index switch
+				try
 				{
-					0 => new GeneralSheet(provider),
-					1 => new BackupSheet(provider),
-					2 => new ColorizerSheet(provider),
-					3 => new ColorsSheet(provider),
-					4 => new AliasSheet(provider),
-					5 => new ContextMenuSheet(provider),
-					6 => new FavoritesSheet(provider, ribbon),
-					7 => new FileImportSheet(provider),
-					8 => new FormControlsSheet(provider),
-					9 => new HashtagSheet(provider),
-					10 => new HighlightsSheet(provider),
-					11 => new ImagesSheet(provider),
-					12 => new KeyboardSheet(provider, ribbon),
-					13 => new MarkdownSheet(provider),
-					14 => new NavigatorSheet(provider, ribbon),
-					15 => new PageSheet(provider),
-					16 => await PluginsSheet.Create(provider, ribbon),
-					17 => new QuickNotesSheet(provider),
-					18 => new RibbonBarSheet(provider),
-					19 => new SearchEngineSheet(provider),
-					20 => new IndexSheet(provider),
-					21 => new SnippetsSheet(provider, ribbon),
-					22 => new TableThemesSheet(provider, ribbon),
-					_ => new VariablesSheet(provider)
-				};
+					sheet = index switch
+					{
+						0 => new GeneralSheet(provider),
+						1 => new BackupSheet(provider),
+						2 => new ColorizerSheet(provider),
+						3 => new ColorsSheet(provider),
+						4 => new AliasSheet(provider),
+						5 => new ContextMenuSheet(provider),
+						6 => new FavoritesSheet(provider, ribbon),
+						7 => new FileImportSheet(provider),
+						8 => new FormControlsSheet(provider),
+						9 => new HashtagSheet(provider),
+						10 => new HighlightsSheet(provider),
+						11 => new ImagesSheet(provider),
+						12 => new KeyboardSheet(provider, ribbon),
+						13 => new MarkdownSheet(provider),
+						14 => new NavigatorSheet(provider, ribbon),
+						15 => new PageSheet(provider),
+						16 => await PluginsSheet.Create(provider, ribbon),
+						17 => new QuickNotesSheet(provider),
+						18 => new RibbonBarSheet(provider),
+						19 => new SearchEngineSheet(provider),
+						20 => new IndexSheet(provider),
+						21 => new SnippetsSheet(provider, ribbon),
+						22 => new TableThemesSheet(provider, ribbon),
+						_ => new VariablesSheet(provider)
+					};
+				}
+				catch (Exception exc)
+				{
+					// the sheet's constructor threw; without this the exception disappears into
+					// the discarded Task and the nav link highlights while the panel silently
+					// keeps showing the previous sheet, looking like a dead click
+					logger.WriteLine($"error opening settings sheet {index}", exc);
+					UI.MoreMessageBox.ShowError(this, exc.Message);
+					return;
+				}
 
 				sheets.Add(index, sheet);
 			}

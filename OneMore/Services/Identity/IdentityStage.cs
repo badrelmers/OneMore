@@ -6,6 +6,7 @@ namespace River.OneMoreAddIn.Identity
 {
 	using River.OneMoreAddIn.Pipeline;
 	using System;
+	using System.Collections.Generic;
 	using System.Diagnostics;
 	using System.Threading;
 	using System.Threading.Tasks;
@@ -30,6 +31,12 @@ namespace River.OneMoreAddIn.Identity
 
 		private readonly Func<IHierarchySource> sourceFactory;
 		private readonly GuidRetryLedger ledger = new();
+
+		// remembers each notebook's hierarchy between passes, so a pass does not re-read
+		// every page of every notebook through OneNote's UI thread every two minutes; that
+		// flood of COM calls is what made OneNote itself feel sluggish while the pipeline ran
+		private readonly Dictionary<string, IdentityPass.CachedNotebook> notebookCache = new();
+
 		private PageIdentityProvider provider;
 		private int passCount;
 		private long passTime;
@@ -79,7 +86,7 @@ namespace River.OneMoreAddIn.Identity
 			var source = sourceFactory();
 			try
 			{
-				var snapshot = await new IdentityPass(provider, source, ledger).Run(token);
+				var snapshot = await new IdentityPass(provider, source, ledger, notebookCache).Run(token);
 				if (snapshot is not null)
 				{
 					context.Set(snapshot);

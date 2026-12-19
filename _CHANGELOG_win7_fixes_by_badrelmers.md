@@ -1,0 +1,61 @@
+# Changelog — OneMore Windows 7 / OneNote 2016 fixes (by badrelmers)
+
+Format loosely based on Keep-a-Changelog; one entry per delivered patch.
+Base: upstream OneMore main `acda722d` (8.1.1+17, 2026-12-18).
+
+## [v3] — 2026-12-19
+### Fixed
+- **CS9338 compile error** in v2.1: the internal `NotebookCache` wrapper
+  inherited `Dictionary<string, CachedNotebook>` but `CachedNotebook` was
+  still private, so the base type was less accessible than the derived class.
+  v3 drops the wrapper entirely and makes `IdentityPass.CachedNotebook`
+  itself `internal`. `IdentityStage` now holds
+  `Dictionary<string, IdentityPass.CachedNotebook>`. Compiles clean.
+- Also resolves the earlier CS0051/CS0122 (see v2).
+
+### Added
+- This changelog and `_README_win7_fixes_by_badrelmers.md` at the repo root
+  (part of the patch, so they land in your checkout too).
+
+### Patch numbering
+- `0002-fix-cs9338.patch` applies **on top of 0001** (v2 state).
+- `0001+0002-win7-fixes-cumulative.patch` = pristine → v3 in one patch.
+
+## [v2] — 2026-12-19 (round 2: responsiveness / settings; superseded by v3)
+### Fixed
+- **OneMore tab takes seconds to switch** (identity pipeline): new pass every
+  2 min re-read the full hierarchy of every open notebook through OneNote's
+  single-threaded COM (measured 16,616 pages ≈ 4086 ms/pass) + bursts of
+  per-page `GetHyperlink`; every call marshals onto OneNote's UI thread.
+  Fix: notebook hierarchy cached between passes keyed on `lastModifiedTime`
+  from the cheap `hsNotebooks` listing (unchanged notebook → reuse cache,
+  closed → dropped, changed/reopened → re-read); `GetHyperlink` reads paced
+  50 ms apart. First pass after startup still builds the catalog once, then
+  passes are cheap listing checks; GUID backfill converges over hours.
+- **Colorize settings sheet dead click**: `Office.DarkModeLightsOn()` NRE
+  when `HKCU\Software\Microsoft\Office\16.0\OneNote\General` missing
+  (normal on fresh Win7 profiles) killed the sheet constructor chain and
+  the click silently did nothing. Fix: registry methods return false on
+  missing key; `SettingsDialog.Navigate` try/catches sheet construction.
+### Introduced (fixed in v3)
+- v2.0: CS0051/CS0122 (private `CachedNotebook` in public ctor signature).
+- v2.1: CS9338 (NotebookCache wrapper still had private base type).
+
+## [v1] — 2026-12-19 (round 1: Windows 7 compatibility)
+### Fixed
+- **Startup crash** — `DllNotFoundException` for `shcore.dll` (not on Win7;
+  only `EntryPointNotFoundException` was caught) escaped the fallback chain
+  and crashed the `AddIn` constructor → "Not loaded. A runtime error
+  occurred during the loading of the COM Add-in." Now caught; falls back to
+  `SetProcessDPIAware()` (7.1.0 path). Also `Native.ThreadDpiAwarenessScope`.
+- **WinRT toasts** — OS-gated (`OSVersion < 6.2`), WinRT code isolated in a
+  separate non-JIT-compiled method, message logged instead; `ReminderService`
+  logs the reminder instead of silently stopping after 5 retries.
+- **Emoji dialog** — `ColorGlyphRenderer` null-safe (failure cached), curated
+  PNG list restored from 7.1.0 (45 PNGs back to resx/Designer/csproj), GDI+
+  text fallback, grid tab notice when renderer unavailable.
+- **WebView2 hang** — `WebViewDialog.StartWorkLoaded` only logged
+  environment failure → `ShowDialog()` hung forever (Import Web / as Images)
+  or unclosable empty window (Preview Markdown). `Close()` now in the catch;
+  `PreviewMarkdownCommand` checks the Edge WebView2 runtime registry key
+  and shows a clear error. (Runtime 109 is the last on Win7.)

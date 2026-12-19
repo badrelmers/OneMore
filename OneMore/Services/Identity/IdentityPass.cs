@@ -156,19 +156,46 @@ namespace River.OneMoreAddIn.Identity
 		/// </summary>
 		public static readonly TimeSpan RescueBudget = TimeSpan.FromSeconds(10);
 
+		/// <summary>
+		/// The pause between two GetHyperlink reads. Every read is a COM call onto OneNote's UI
+		/// thread; without a pause, a burst of them queues in front of OneNote's own input
+		/// processing, which shows up as the OneNote window stuttering or the ribbon lagging
+		/// while a pass runs.
+		/// </summary>
+		public static readonly TimeSpan GuidReadPacing = TimeSpan.FromMilliseconds(50);
+
 		private readonly PageIdentityProvider provider;
 		private readonly IHierarchySource source;
 		private readonly GuidRetryLedger ledger;
+		private readonly Dictionary<string, CachedNotebook> cache;
+
+
+		// internal because IdentityStage (the long-running stage) holds one between passes;
+		// the constructor signature is the only place the type escapes this class
+		internal sealed class CachedNotebook
+		{
+			public string Modified;   // lastModifiedTime from the notebook listing
+			public XElement Hierarchy;
+		}
 
 
 		/// <param name="ledger">Optional. Remembers pages whose GUID could not be read across
 		/// passes; a caller that runs more than one pass should keep one and pass it every time.</param>
+		/// <param name="cache">Optional. Remembers each notebook's hierarchy between passes so a
+		/// pass does not re-read the full hierarchy of a notebook whose lastModifiedTime has not
+		/// changed. A caller that runs more than one pass should keep one and pass it every time;
+		/// re-reading every page of every notebook on every pass floods OneNote's UI thread with
+		/// COM calls, which is what makes OneNote itself stutter while a pass runs.</param>
 		public IdentityPass(
-			PageIdentityProvider provider, IHierarchySource source, GuidRetryLedger ledger = null)
+			PageIdentityProvider provider,
+			IHierarchySource source,
+			GuidRetryLedger ledger = null,
+			Dictionary<string, CachedNotebook> cache = null)
 		{
 			this.provider = provider;
 			this.source = source;
 			this.ledger = ledger ?? new GuidRetryLedger();
+			this.cache = cache ?? new Dictionary<string, CachedNotebook>();
 		}
 
 
@@ -202,18 +229,57 @@ namespace River.OneMoreAddIn.Identity
 			var skipped = new List<string>();
 			var notebooks = new List<IdentityNotebook>();
 
+			// the ids listed this pass, used to drop closed notebooks from the cache
+			var listedIds = new HashSet<string>();
+
 			foreach (var listing in root.Elements(ns + "Notebook"))
 			{
 				token.ThrowIfCancellationRequested();
 
-				var hierarchy = await source.GetNotebookPages(listing.Attribute("ID")?.Value);
+				var id = listing.Attribute("ID")?.Value;
+				if (id is not null)
+				{
+					listedIds.Add(id);
+				}
+
+				// a notebook whose lastModifiedTime is unchanged since the last pass cannot
+				// have different pages, so reuse the hierarchy read then instead of pushing
+				// another whole-notebook GetHierarchy through OneNote's UI thread
+				var modified = listing.Attribute("lastModifiedTime")?.Value;
+				if (id is not null &&
+					cache.TryGetValue(id, out var cached) &&
+					cached.Modified is not null &&
+					cached.Modified == modified &&
+					cached.Hierarchy is not null)
+				{
+					notebooks.Add(IdentityGatherer.Gather(listing, cached.Hierarchy, skipped));
+					continue;
+				}
+
+				var hierarchy = await source.GetNotebookPages(id);
 				if (hierarchy is null)
 				{
 					logger.WriteLine(
 						$"error identity pass could not read notebook \"{listing.Attribute("name")?.Value}\"");
 				}
 
+				if (id is not null)
+				{
+					cache[id] = new CachedNotebook { Modified = modified, Hierarchy = hierarchy };
+				}
+
 				notebooks.Add(IdentityGatherer.Gather(listing, hierarchy, skipped));
+			}
+
+			// forget closed notebooks; a reopened one is re-read because its listing (and likely
+			// its lastModifiedTime) is different
+			if (cache.Count > 0)
+			{
+				var stale = cache.Keys.Where(k => !listedIds.Contains(k)).ToList();
+				foreach (var key in stale)
+				{
+					cache.Remove(key);
+				}
 			}
 
 			// only notebooks that could be read are fully represented; for the others, not
@@ -311,6 +377,11 @@ namespace River.OneMoreAddIn.Identity
 
 				page.PageGuid = await source.GetPageGuid(page.PageID);
 				count++;
+
+				// each GetHyperlink is a COM call marshaled to OneNote's UI thread; a short
+				// pause after each lets OneNote pump its own messages (ribbon clicks, tab
+				// switches, repaints) instead of falling behind a burst of reads
+				await Task.Delay(GuidReadPacing, token);
 			}
 
 			return count;
@@ -356,6 +427,10 @@ namespace River.OneMoreAddIn.Identity
 
 				result.Calls++;
 				var guid = await source.GetPageGuid(page.Ref.PageID);
+
+				// same pacing as ReadGuids: give OneNote's UI thread a beat between COM calls
+				await Task.Delay(GuidReadPacing, token);
+
 				if (guid is not null)
 				{
 					page.PageGuid = guid;

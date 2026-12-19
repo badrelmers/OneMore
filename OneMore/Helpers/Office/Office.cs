@@ -153,6 +153,14 @@ namespace River.OneMoreAddIn.Helpers.Office
 			using var key = Registry.CurrentUser.OpenSubKey(
 				@"Software\Microsoft\Office\16.0\OneNote\General");
 
+			// the key does not exist until the user changes a General option in OneNote;
+			// null is normal (e.g. on a fresh Windows 7 / Office 2016 profile) and means the
+			// light canvas is not turned on
+			if (key is null)
+			{
+				return false;
+			}
+
 			var enabled = key.GetValue("DarkModeCanvasLightsOn") as Int32?;
 			return enabled == 1;
 		}
@@ -169,6 +177,12 @@ namespace River.OneMoreAddIn.Helpers.Office
 		{
 			using var key = Registry.CurrentUser.OpenSubKey(
 				@"SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize");
+
+			// AppsUseLightTheme does not exist before Windows 10; absence means light mode
+			if (key is null)
+			{
+				return false;
+			}
 
 			var light = key.GetValue("AppsUseLightTheme") as Int32?;
 			return light == 0;
