@@ -46,7 +46,7 @@ namespace River.OneMoreAddIn.Settings
 
 			intervalBox.Value = settings.Get("interval", HashtagStage.DefaultPollingInterval);
 
-			var disabled = settings.Get("disabled", false);
+			var disabled = settings.Get("disabled", true);
 			disabledBox.Checked = disabled;
 			scheduleLink.Enabled = !disabled;
 

@@ -170,7 +170,7 @@ namespace River.OneMoreAddIn.Identity
 		private readonly Dictionary<string, CachedNotebook> cache;
 
 
-		// internal because IdentityStage (the long-running stage) holds one between passes;
+		// internal because HierarchyChangeService holds one between passes;
 		// the constructor signature is the only place the type escapes this class
 		internal sealed class CachedNotebook
 		{

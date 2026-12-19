@@ -19,6 +19,7 @@ namespace River.OneMoreAddIn
 	using System.IO;
 	using System.Runtime.InteropServices;
 	using System.Threading.Tasks;
+	using System.Threading;
 
 
 	/// <summary>
@@ -35,6 +36,7 @@ namespace River.OneMoreAddIn
 		private ILogger logger;                     // our diagnostic logger
 		private CommandFactory factory;
 		private Commands.NavigationService navigationService;
+		private Identity.HierarchyChangeService hierarchyService;
 		//private readonly Process process;         // current process, to kill if necessary
 		private List<IDisposable> trash;            // track disposables
 		private Process hostProcess;                // the hosting OneNote process, watched for exit
@@ -379,18 +381,23 @@ namespace River.OneMoreAddIn
 
 					new Pipeline.PipelineService(new Pipeline.IPipelineStage[]
 					{
-						new Identity.IdentityStage(),
-
-						// favorites follow their targets through reopens, moves and renames; before
-						// hashtags so that a long scan never delays them
-						new Commands.Workspaces.HealingStage(
-							() => ribbon?.SafeInvalidateControl(Commands.Favorites.FavoritesMenu.MenuID)),
-
 						contentStage,
 
 						// last so that a backup never delays the stages above
 						new Backups.BackupStage()
 					}).Startup();
+				});
+
+				// identity and healing, driven by OneNote's own OnHierarchyChange event instead
+				// of a timer: no startup pass, no polling; the catalog is brought up to date
+				// only when OneNote reports that the hierarchy actually changed
+				StartupStep("hierarchy change service", () =>
+				{
+					hierarchyService = new Identity.HierarchyChangeService(
+						() => Helpers.ApplicationFactory.CreateApplication(),
+						OnHierarchyChanged);
+
+					hierarchyService.Start();
 				});
 
 				// settings and update check
@@ -468,6 +475,43 @@ namespace River.OneMoreAddIn
 		}
 
 
+		/// <summary>
+		/// The work that OnHierarchyChange drives: one identity pass, kept between calls in
+		/// the notebook cache so only notebooks that actually changed are re-read, and then
+		/// healing favorites, layouts, and pinned notes against what was found. The first
+		/// change after startup builds the catalog; after that each change costs only what
+		/// changed.
+		/// </summary>
+		private async Task OnHierarchyChanged()
+		{
+			try
+			{
+				var snapshot = await Commands.HashtagScanner.ReadIdentities(
+					fillGuids: false);
+
+				if (snapshot is null)
+				{
+					// OneNote could not be read just now; the next event retries
+					logger.WriteLine("hierarchy service: identity pass could not read OneNote");
+					return;
+				}
+
+				var context = new Pipeline.PipelineContext();
+				context.Set(snapshot);
+
+				var healing = new Commands.Workspaces.HealingStage(
+					() => ribbon?.SafeInvalidateControl(
+						Commands.Favorites.FavoritesMenu.MenuID));
+
+				await healing.Run(context, CancellationToken.None);
+			}
+			catch (Exception exc)
+			{
+				logger.WriteLine("error in hierarchy change work", exc);
+			}
+		}
+
+
 		// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
 		// Shutdown functions are called in this order:
@@ -498,6 +542,11 @@ namespace River.OneMoreAddIn
 		private void StopServices()
 		{
 			logger.WriteLine("Shutdown: shutting down UI");
+
+			// unhook OneNote's event sink before anything else; its callbacks come in on
+			// OneNote's own thread and must not arrive once teardown begins
+			hierarchyService?.Shutdown();
+			hierarchyService = null;
 
 			HotkeyManager.Unregister();
 

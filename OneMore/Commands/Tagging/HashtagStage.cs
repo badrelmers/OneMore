@@ -69,10 +69,12 @@ namespace River.OneMoreAddIn.Commands
 
 		/// <summary>
 		/// Gets whether the user has left hashtag scanning enabled. This reads the setting
-		/// each time, so it reflects a change made while OneNote is running.
+		/// each time, so it reflects a change made while OneNote is running. New installs
+		/// start with hashtags off; a user who has never opened the hashtag sheet has no
+		/// "disabled" entry, which counts as off unless the setting has an explicit value.
 		/// </summary>
 		public bool HashtagsEnabled =>
-			!new SettingsProvider().GetCollection("HashtagSheet").Get("disabled", false);
+			new SettingsProvider().GetCollection("HashtagSheet").Get("disabled", true);
 
 
 		/// <summary>
@@ -247,6 +249,15 @@ namespace River.OneMoreAddIn.Commands
 		public async Task Run(PipelineContext context, CancellationToken token)
 		{
 			if (!context.TryGet<IdentitySnapshot>(out var snapshot))
+			{
+				// no earlier stage in this cycle read the identities (the pipeline no longer
+				// schedules an identity stage; the add-in drives it from OneNote's
+				// OnHierarchyChange event); read them once here so a scan or a shared consumer
+				// can still run. fillGuids stays false so this stays as short as a search's.
+				snapshot = await HashtagScanner.ReadIdentities(token, fillGuids: false);
+			}
+
+			if (snapshot is null)
 			{
 				if (!reportedNoSnapshot)
 				{

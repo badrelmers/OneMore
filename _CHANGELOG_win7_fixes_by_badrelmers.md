@@ -3,6 +3,46 @@
 Format loosely based on Keep-a-Changelog; one entry per delivered patch.
 Base: upstream OneMore main `acda722d` (8.1.1+17, 2026-12-18).
 
+## [v4] — 2026-12-19
+### Removed
+- **All identity polling.** The `IdentityStage` (2-minute timer pass) and its startup
+  catalog build are gone — file deleted, pipeline no longer schedules it. Identity
+  passes now run only when OneNote itself raises `OnHierarchyChange`.
+- No first-pass-after-startup: nothing reads any notebook at startup; the first pass
+  happens on the first real hierarchy change after startup.
+
+### Added
+- **`HierarchyChangeService`** (`OneMore/Services/Identity/`): subscribes to OneNote's
+  documented `OnHierarchyChange` event through a COM connection point — the OneNote
+  interop exposes no managed events (Microsoft docs: "Events cannot currently be added in
+  managed code"), so the service declares `IProvideClassInfo`/`IConnectionPoint(Container)`/
+  `IDispatch` (canonical Windows GUIDs and vtable orders from oaidl/ocidl IDL) and reads
+  the event interface's iid and the `OnHierarchyChange` dispid from OneNote's own type
+  library at runtime — nothing is hard-coded. A 2-second debounce coalesces notification
+  storms, then runs one identity pass (notebook cache: only changed notebooks re-read)
+  followed immediately by favorites/layouts/pinned healing.
+- **Hashtags disabled by default**: new installs start with hashtag scanning off
+  (`disabled` now defaults to true in `HashtagStage`, `HashtagSheet`, `HashtagDialog`).
+  Existing users with an explicit setting are unaffected.
+
+### Fixed
+- **Colorize settings sheet dead click** (second root cause): `Provider.LoadLanguageNames`
+  threw `DirectoryNotFoundException` when the `Colorizer\Languages` folder is absent
+  (portable/partial installs); the settings dialog's discarded `Navigate()` task swallowed
+  it. It now returns an empty list with a log line, so the sheet always opens.
+- `HealingStage.Interval` no longer depends on the deleted `IdentityStage.PassInterval`.
+
+### Changed
+- `AddIn.cs`: pipeline = `HashtagStage` + `BackupStage` only; `HierarchyChangeService`
+  started at startup, unhooked at shutdown. `HashtagStage.Run` provisions its own
+  identity snapshot (`HashtagScanner.ReadIdentities`) when no earlier stage provided one,
+  so the tray and the text-index consumer still work. Tests updated to drive
+  `IdentityPass` directly.
+
+### Patch numbering
+- `0003-event-driven-identity.patch` applies **on top of 0002** (the v3 state).
+- Cumulative `0001+0002+0003-win7-fixes-cumulative.patch` = pristine → v4 in one patch.
+
 ## [v3] — 2026-12-19
 ### Fixed
 - **CS9338 compile error** in v2.1: the internal `NotebookCache` wrapper

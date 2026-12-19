@@ -634,11 +634,11 @@
     <Compile Include="Helpers\SessionLogger.cs" />
     <Compile Include="Commands\Tools\Telemetry\TelemetryClient.cs" />
     <Compile Include="Services\Identity\IdentityGatherer.cs" />
+    <Compile Include="Services\Identity\HierarchyChangeService.cs" />
     <Compile Include="Services\Identity\IdentityPass.cs" />
     <Compile Include="Services\DatabaseBackup\BackupStage.cs" />
     <Compile Include="Services\DatabaseBackup\DatabaseBackup.cs" />
     <Compile Include="Services\Identity\IdentitySnapshot.cs" />
-    <Compile Include="Services\Identity\IdentityStage.cs" />
     <Compile Include="Services\Identity\LinkGuids.cs" />
     <Compile Include="Services\Identity\PageIdentity.cs" />
     <Compile Include="Services\Identity\PageIdentityMatcher.cs" />

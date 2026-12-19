@@ -86,7 +86,7 @@ namespace River.OneMoreAddIn.Commands
 			palette.NonsequentialMatching = general.Get<bool>("nonseqMatching");
 			experimental = general.Get<bool>("experimental");
 
-			if (setprovider.GetCollection(nameof(HashtagSheet)).Get("disabled", false))
+			if (setprovider.GetCollection(nameof(HashtagSheet)).Get("disabled", true))
 			{
 				scanButton.Enabled = false;
 				scheduleButton.Enabled = false;

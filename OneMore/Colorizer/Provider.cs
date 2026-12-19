@@ -33,18 +33,22 @@ namespace River.OneMoreAddIn.Colorizer
 
 		/// <summary>
 		/// Gets a list of available language names. Per-file failures are logged and
-		/// skipped so a single malformed definition does not break the picker.
+		/// skipped so a single malformed definition does not break the picker. A missing
+		/// Colorizer directory returns an empty list rather than throwing, so the settings
+		/// sheet and the ribbon still open - just without language entries - when the
+		/// installed files are absent (a portable or partial install).
 		/// </summary>
 		/// <param name="dirPath">The directory path containing the language definition files</param>
 		/// <returns></returns>
 		public static IDictionary<string, string> LoadLanguageNames(string dirPath)
 		{
+			var names = new SortedDictionary<string, string>();
+
 			if (!Directory.Exists(dirPath))
 			{
-				throw new DirectoryNotFoundException(dirPath);
+				Logger.Current.WriteLine($"colorizer: language directory not found: {dirPath}");
+				return names;
 			}
-
-			var names = new SortedDictionary<string, string>();
 
 			foreach (var file in Directory.GetFiles(dirPath, "*.json"))
 			{

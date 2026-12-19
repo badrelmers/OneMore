@@ -13,12 +13,13 @@ not newer Windows. Everything below is written with that target in mind.
 | `source/onemore-main-win7/…` | **Ready-to-copy files**, final content, organised in their **original repo folders** (`OneMore/Services/Identity/…` etc.). Copy over your checkout. |
 | `patches/0001-win7-fixes-v2.patch` | Round 1 + round 2 as previously delivered (the state before the compile fix). |
 | `patches/0002-fix-cs9338.patch` | **Incremental**: applies **on top of 0001**. Fixes the CS9338 compile error. |
-| `patches/0001+0002-win7-fixes-cumulative.patch` | Both rounds in one patch (applies on **pristine** `acda722d`). |
+| `patches/0003-event-driven-identity.patch` | **Incremental**: applies **on top of 0002**. Replaces all identity polling with OneNote's `OnHierarchyChange` event; hashtags default off; Colorize sheet fix. |
+| `patches/win7-fixes-cumulative.patch` | Everything in one patch (applies on **pristine** `acda722d`). |
 | `_README_win7_fixes_by_badrelmers.md` | This file (also at repo root when patched). |
 | `_CHANGELOG_win7_fixes_by_badrelmers.md` | Versioned change log (also at repo root when patched). |
 
 The patch chain is additive: each numbered patch applies on top of the
-previous one, so future patches will apply on top of `0002`, and so on.
+previous one, so future patches will apply on top of `0003`, and so on.
 
 ## How to apply
 
@@ -30,11 +31,12 @@ over your checkout of OneMore `acda722d`, overwriting, then build.
 git clone https://github.com/stevencohn/OneMore.git && cd OneMore
 git checkout acda722d
 git apply patches/0001-win7-fixes-v2.patch
-git apply patches/0002-fix-cs9338.patch     # each later patch on top of the previous
+git apply patches/0002-fix-cs9338.patch       # each later patch on top of the previous
+git apply patches/0003-event-driven-identity.patch
 # ... future patches continue the chain
 ```
 
-**C. One cumulative patch:** `git apply patches/0001+0002-win7-fixes-cumulative.patch`
+**C. One cumulative patch:** `git apply patches/win7-fixes-cumulative.patch`
 on pristine `acda722d` instead of A/B if you prefer a single patch.
 
 ## What was fixed (by symptom)
@@ -119,10 +121,52 @@ public `IdentityPass` constructor signature:
   **private** → CS0051/CS0122.
 - v2.1 wrapped it in `internal NotebookCache : Dictionary<string, CachedNotebook>`
   — but the private `CachedNotebook` was still the base type → CS9338.
-- **v3 (this patch): `CachedNotebook` is simply `internal` now, and the
-  wrapper is gone. `IdentityStage` holds `Dictionary<string,
+- **v3 (patch 0002): `CachedNotebook` is simply `internal` now, and the
+  wrapper is gone. The cache holder now uses `Dictionary<string,
   IdentityPass.CachedNotebook>`; ctor param type accessibility now always
   ≥ the method's accessibility. Compiles clean.
+
+### Fix 8 (v4 / patch 0003) — identity polling removed, replaced by OnHierarchyChange
+Fix 5 made polling cheap but it was still polling: a pass every 2 minutes and,
+above all, a full catalog build on the first pass after startup. v4 removes the
+timer entirely (`IdentityStage.cs` deleted):
+
+- **`HierarchyChangeService`** subscribes to OneNote's documented
+  `OnHierarchyChange` event ("Allows a user to assign a function to be called any
+  time the OneNote hierarchy changes (for example, adding or deleting pages, or
+  moving sections). Hierarchy changes are batched"). OneNote's interop exposes no
+  managed events ("Events cannot currently be added in managed code" — Microsoft
+  docs), so the service declares the standard COM interfaces itself
+  (`IProvideClassInfo`, `IConnectionPointContainer`, `IConnectionPoint`,
+  `IDispatch` — canonical Windows GUIDs and vtable orders) and **discovers the
+  event interface's iid and the OnHierarchyChange dispid from OneNote's own type
+  library at runtime**; nothing is hard-coded, so it binds to whatever OneNote
+  2016 actually implements.
+- Notifications are debounced 2 s, then one identity pass runs (the notebook
+  cache from fix 5 means only notebooks whose `lastModifiedTime` changed are
+  re-read) followed immediately by favorites/layouts/pinned healing.
+- **No startup pass**: nothing touches the hierarchy until OneNote reports a
+  change. A page's identity is OneNote's own pageID (stable across restarts),
+  so a page that has merely been edited has nothing to heal; a moved/reopened
+  page heals within ~2 s of the change that invalidated it.
+- If subscription fails (no event offered), it is logged and the add-in runs
+  as versions before the identity feature did — no polling fallback, per
+  request. Hashtags and the text index (both default **off** now) provision
+  their own snapshot when they run.
+- Tray scans and the `HealingStage` invocation are unchanged in behavior.
+
+### Fix 9 (v4 / patch 0003) — Colorize settings sheet, second root cause
+Beyond fix 6's registry NRE, `Provider.LoadLanguageNames` **threw
+`DirectoryNotFoundException`** when `Colorizer\Languages` is missing (portable or
+partial installs), and the settings dialog's discarded `Navigate()` task
+swallowed it — a genuinely dead click with no error. It now returns an empty
+list and logs, so the sheet always opens. Fix 6's try/catch + error box remain
+as the backstop for any other sheet-construction failure.
+
+### Hashtags disabled by default (v4 / patch 0003)
+`disabled` now defaults to **true** in `HashtagStage.HashtagsEnabled`,
+`HashtagSheet`, and `HashtagDialog` — new installs start with hashtag scanning
+off. Users with an explicit setting are unaffected.
 
 ## Surveyed and found safe on Win7 (no fix needed)
 `GetDpiForWindow`/`GetSystemMetricsForDpi` (already guarded),
@@ -137,24 +181,37 @@ DWM dark-mode attributes / uxtheme ordinals (already try/catch'd,
 --- v3 (patch 0002) ---
 OneMore/Services/Identity/IdentityPass.cs        (compile fix: internal CachedNotebook)
 OneMore/Services/Identity/IdentityStage.cs        (cache type follows)
+--- v3 files: patch 0002 end state ---
+--- v4 (patch 0003) ---
+OneMore/Services/Identity/HierarchyChangeService.cs +490 (NEW: OnHierarchyChange subscription)
+OneMore/Services/Identity/IdentityStage.cs       DELETED (no more polling)
+OneMore/AddIn.cs                                  (pipeline = hashtags+backup; event service)
+OneMore/Commands/Tagging/HashtagStage.cs          (self-provision snapshot; default off)
+OneMore/Commands/Tagging/HashtagDialog.cs         (disabled default true)
+OneMore/Commands/Settings/HashtagSheet.cs          (disabled default true)
+OneMore/Commands/Workspaces/HealingStage.cs        (run from event, not scheduler)
+OneMore/Colorizer/Provider.cs                     (no-throw LoadLanguageNames)
+OneMoreTray/ScanningJob.cs                        (no IdentityStage in tray pipeline)
+OneMoreTests/Identity/IdentityPassTests.cs        (tests drive IdentityPass directly)
+OneMore/OneMore.csproj                            (new file registered; old removed)
 --- v2 (round 2) ---
 OneMore/Services/Identity/IdentityPass.cs        +110 (hierarchy cache + GUID pacing)
 OneMore/Services/Identity/IdentityStage.cs       +10  (owns the shared cache)
 OneMore/Helpers/Office/Office.cs                 +14  (registry null-checks; NRE fix)
-OneMore/Commands/Settings/SettingsDialog.cs       +14  (sheet ctor try/catch)
+OneMore/Commands/Settings/SettingsDialog.cs      +14  (sheet ctor try/catch)
 --- round 1 ---
 OneMore/UI/Scaling.cs                            +13  (startup crash fix)
 OneMore/UI/WebViewDialog.cs                      +7   (hang fix)
 OneMore/Helpers/Native.cs                        +5   (ThreadDpiAwarenessScope guard)
 OneMore/Commands/Tagging/HashtagScanCommand.cs   +18  (toast OS gate)
 OneMore/Commands/Reminders/ReminderService.cs    +27  (toast OS gate)
-OneMore/Commands/Edit/PreviewMarkdownCommand.cs  +17  (WebView2 runtime check)
+OneMore/Commands/Edit/PreviewMarkdownCommand.cs +17  (WebView2 runtime check)
 OneMore/Commands/Snippets/Emoji/ColorGlyphRenderer.cs +35 (null-safe singleton)
 OneMore/Commands/Snippets/Emoji/Emojis.cs        +55  (GDI+ fallback)
 OneMore/Commands/Snippets/Emoji/EmojiDialog.cs   +13  (grid notice)
 OneMore/Properties/Resources.resx                +143 (45 PNG entries + 2 strings)
 OneMore/Properties/Resources.Designer.cs         +468 (45 bitmap props + 2 strings)
-OneMore/OneMore.csproj                           +45 (Content entries for PNGs)
+OneMore/OneMore.csproj                           +45  (Content entries for PNGs)
 OneMore/Properties/Emoji/*.png                   +45 files (restored from 7.1.0)
 ```
 
@@ -164,18 +221,23 @@ OneMore/Properties/Emoji/*.png                   +45 files (restored from 7.1.0)
   (x86/x64 matching your OneNote 2016).
 
 ## Validation performed
-- Structural C# checks (brace/paren/bracket balance) on all modified files.
+- Structural C# checks (string-aware brace/paren/bracket balance) on all
+  modified files.
 - XML validation of `Resources.resx` and `OneMore.csproj`.
 - resx/Designer/PNG counts verified consistent (49/49/49).
-- **Patch chain round-trip: pristine `acda722d` + 0001 + 0002 reproduces the
-  exact final tree (git tree-hash comparison).** Cumulative patch verified the
-  same way.
-- Compile fixed and verified by construction (accessibility rules): every
-  type in a public signature is at least internal.
+- API audit of every ComTypes/COM call in `HierarchyChangeService` against the
+  documented .NET signatures (incl. the 5-arg `GetDocumentation`), and of the
+  COM interface vtable orders against the canonical oaidl/ocidl IDL.
+- **Patch chain round-trip: pristine `acda722d` + 0001 + 0002 + 0003
+  reproduces the exact final tree (git tree-hash comparison).** The cumulative
+  patch is verified the same way.
 
 Not verified in this sandbox (no Windows/.NET build environment): a real
-MSBuild compile and runtime tests on Windows 7. On Windows 8.1+ every code
-path is identical to stock.
+MSBuild compile and runtime tests on Windows 7 — in particular the
+`OnHierarchyChange` subscription itself can only be proven on a real OneNote
+2016; if OneNote's type info does not offer the event, the add-in logs it and
+runs without live healing (no polling, per request). On Windows 8.1+ every
+other code path is identical to stock.
 
 ## Known limitations on Win7 after these patches
 - Toast notifications (hashtag scans, reminders) are logged, not shown.

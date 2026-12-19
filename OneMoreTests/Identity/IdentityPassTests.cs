@@ -380,6 +380,10 @@ namespace River.OneMoreAddIn.Tests.Identity
 	[TestClass]
 	public class IdentityStageTests
 	{
+		// The pipeline no longer schedules an identity stage; the add-in drives the same
+		// IdentityPass from OneNote's OnHierarchyChange event (HierarchyChangeService). The
+		// pass itself is unchanged, so these tests run it the way the service does.
+
 		[TestMethod]
 		public async Task Run_PublishesSnapshot_IntoContext()
 		{
@@ -387,14 +391,12 @@ namespace River.OneMoreAddIn.Tests.Identity
 			connection.Open();
 			using var provider = new PageIdentityProvider(connection);
 
-			using var stage = new IdentityStage(provider,
-				() => new FakeHierarchy().Notebook("{nb}", "Notes", FakeHierarchy.Book(
-					FakeHierarchy.Section("{s}", "Inbox", FakeHierarchy.Page("{p}", "A")))));
+			using var source = new FakeHierarchy().Notebook("{nb}", "Notes", FakeHierarchy.Book(
+				FakeHierarchy.Section("{s}", "Inbox", FakeHierarchy.Page("{p}", "A"))));
 
-			var context = new PipelineContext();
-			await stage.Run(context, CancellationToken.None);
+			var snapshot = await new IdentityPass(provider, source).Run(CancellationToken.None);
 
-			Assert.IsTrue(context.TryGet<IdentitySnapshot>(out var snapshot));
+			Assert.IsNotNull(snapshot);
 			Assert.AreEqual(1, snapshot.Pages.Count());
 		}
 
@@ -406,25 +408,28 @@ namespace River.OneMoreAddIn.Tests.Identity
 			connection.Open();
 			using var provider = new PageIdentityProvider(connection);
 
-			using var stage = new IdentityStage(provider,
-				() => new FakeHierarchy { CannotListNotebooks = true });
+			var source = new FakeHierarchy { CannotListNotebooks = true };
 
-			var context = new PipelineContext();
-			await stage.Run(context, CancellationToken.None);
+			var snapshot = await new IdentityPass(provider, source).Run(CancellationToken.None);
 
-			Assert.IsFalse(context.TryGet<IdentitySnapshot>(out _));
+			Assert.IsNull(snapshot);
 		}
 
 
 		[TestMethod]
-		public async Task Stage_IsAlwaysEnabledAndReady_OnAFixedInterval()
+		public async Task Pass_ReadsNotebookNames()
 		{
-			using var stage = new IdentityStage();
+			using var connection = new SQLiteConnection("Data Source=:memory:");
+			connection.Open();
+			using var provider = new PageIdentityProvider(connection);
 
-			Assert.AreEqual("identity", stage.Name);
-			Assert.IsTrue(stage.IsEnabled);
-			Assert.AreEqual(IdentityStage.PassInterval, stage.Interval);
-			Assert.IsTrue(await stage.IsReady(CancellationToken.None));
+			using var source = new FakeHierarchy().Notebook("{nb}", "Notes", FakeHierarchy.Book(
+				FakeHierarchy.Section("{s}", "Inbox", FakeHierarchy.Page("{p}", "A"))));
+
+			var snapshot = await new IdentityPass(provider, source).Run(CancellationToken.None);
+
+			Assert.IsNotNull(snapshot);
+			Assert.AreEqual("Notes", snapshot.Notebooks[0].Name);
 		}
 	}
 }

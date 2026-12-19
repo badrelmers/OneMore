@@ -194,8 +194,9 @@ namespace OneMoreTray
 
 			trayIcon.ShowBalloonTip(0, Resx.ScannerTitle, Resx.ScanStarting, ToolTipIcon.Info);
 
-			// the tray runs the identity stage and then the hashtag stage once, for a scan the user
-			// scheduled
+			// the tray runs the hashtag stage once, for a scan the user scheduled; the stage
+			// reads the identities itself in its run, there is no identity stage any more
+			// (the add-in now drives identity from OneNote's OnHierarchyChange event)
 			var stage = new HashtagStage { Scheduled = true, Rebuild = rebuild };
 
 			if (scheduler.Notebooks is not null && scheduler.Notebooks.Length > 0)
@@ -205,7 +206,7 @@ namespace OneMoreTray
 
 			stage.OnHashtagScanned += DoScanned;
 
-			var service = new PipelineService(new IPipelineStage[] { new IdentityStage(), stage })
+			var service = new PipelineService(new IPipelineStage[] { stage })
 			{
 				Mode = PipelineMode.OneShot
 			};

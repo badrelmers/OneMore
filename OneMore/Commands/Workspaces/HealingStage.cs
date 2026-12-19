@@ -47,7 +47,9 @@ namespace River.OneMoreAddIn.Commands.Workspaces
 
 		public string Name => "favorites";
 
-		public int Interval => IdentityStage.PassInterval;
+		// the stage is no longer run by the pipeline scheduler (the add-in runs it from
+		// OneNote's OnHierarchyChange event); the interval only matters if it is scheduled
+		public int Interval => 2 * 60 * 1000;
 
 		public bool IsEnabled => true;
 
