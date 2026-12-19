@@ -271,6 +271,19 @@ namespace River.OneMoreAddIn.Commands
 				return;
 			}
 
+			// no D3D/DirectWrite renderer (Windows 7 without Platform Update); the
+			// grid cannot be populated, so keep the user on the List tab with a notice
+			// rather than presenting a large, empty, unexplained canvas
+			if (unicodeEmojis is not null && unicodeEmojis.Count == 0)
+			{
+				Logger.Current.WriteLine(
+					"emoji grid unavailable: D3D11/DirectWrite renderer not present");
+
+				UI.MoreMessageBox.Show(this, Resx.EmojiDialog_Text_NoGrid);
+				tabs.SelectedTab = listTab;
+				return;
+			}
+
 			var width = Math.Max(Width, 1180);
 			var height = Math.Max(Height, 900);
 

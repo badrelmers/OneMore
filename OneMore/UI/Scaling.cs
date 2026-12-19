@@ -421,6 +421,11 @@ namespace River.OneMoreAddIn.UI
 			{
 				// Windows older than 10 1703; fall through
 			}
+			catch (DllNotFoundException)
+			{
+				// user32.dll is always present so this can't realistically happen, but
+				// keep the fallback chain alive just in case
+			}
 
 			try
 			{
@@ -434,6 +439,14 @@ namespace River.OneMoreAddIn.UI
 			catch (EntryPointNotFoundException)
 			{
 				// Windows older than 8.1; fall through
+			}
+			catch (DllNotFoundException)
+			{
+				// Windows 7 and Server 2008 R2 do not ship shcore.dll at all (it first
+				// appeared in Windows 8.1); the P/Invoke loader throws DllNotFoundException
+				// rather than EntryPointNotFoundException there, which would otherwise
+				// escape this fallback chain and crash the AddIn constructor, preventing
+				// OneMore from loading at all on Windows 7
 			}
 
 			Native.SetProcessDPIAware();

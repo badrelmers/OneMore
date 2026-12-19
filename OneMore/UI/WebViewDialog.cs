@@ -96,6 +96,13 @@ namespace River.OneMoreAddIn.UI
 			catch (Exception exc)
 			{
 				Logger.Current.WriteLine(exc.Message, exc);
+
+				// Without the WebView2 runtime installed (e.g. on Windows 7, where the
+				// Evergreen runtime is no longer offered), the environment cannot be
+				// created, no navigation will ever complete, and WorkNavComplete will
+				// never close the dialog. Close here so ShowDialog() doesn't hang the
+				// STA worker forever, turning a missing feature into a stuck command
+				Close();
 			}
 		}
 

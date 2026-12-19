@@ -32,6 +32,7 @@ namespace River.OneMoreAddIn.Commands
 	internal sealed class ColorGlyphRenderer : IDisposable
 	{
 		private static ColorGlyphRenderer instance;
+		private static bool failed;
 
 		private readonly ID3D11Device device;
 		private readonly ID2D1DeviceContext context;
@@ -59,10 +60,42 @@ namespace River.OneMoreAddIn.Commands
 
 
 		/// <summary>
-		/// Gets the singleton instance, created on first use
+		/// Gets the singleton instance, created on first use, or null when the underlying
+		/// Direct3D11/Direct2D/DirectWrite stack is unavailable - e.g. on Windows 7
+		/// without the Platform Update (KB2670838), which has no D3D11 runtime at all.
+		/// Callers must tolerate a null renderer and fall back to GDI+ rendering.
+		/// A failed creation is cached so the expensive native probing happens once
+		/// per process rather than on every icon paint.
 		/// </summary>
 
-		public static ColorGlyphRenderer Instance => instance ??= new ColorGlyphRenderer();
+		public static ColorGlyphRenderer Instance
+		{
+			get
+			{
+				if (failed)
+				{
+					return null;
+				}
+
+				if (instance is null)
+				{
+					try
+					{
+						instance = new ColorGlyphRenderer();
+					}
+					catch (Exception)
+					{
+						// D3D11/D2D/DWrite unavailable on this OS or machine (Windows 7
+						// without Platform Update, missing d3d11.dll/dwrite.dll, headless
+						// or WARP-less environments, broken graphics drivers)
+						failed = true;
+						return null;
+					}
+				}
+
+				return instance;
+			}
+		}
 
 
 		/// <summary>

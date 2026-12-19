@@ -330,6 +330,11 @@ namespace River.OneMoreAddIn
 					// Windows older than 10 1607; nothing to restore
 					previous = IntPtr.Zero;
 				}
+				catch (DllNotFoundException)
+				{
+					// defensive; user32.dll is always present
+					previous = IntPtr.Zero;
+				}
 			}
 
 			public void Dispose()

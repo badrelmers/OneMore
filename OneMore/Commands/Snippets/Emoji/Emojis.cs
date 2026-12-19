@@ -122,7 +122,9 @@ namespace River.OneMoreAddIn.Commands
 		/// <summary>
 		/// Gets a lazily rendered, cached color bitmap of this emoji's glyph for the given
 		/// selection state, rendered via DirectWrite/Direct2D since GDI+ cannot render the
-		/// color layers of a color font.
+		/// color layers of a color font. When the D3D/DirectWrite renderer is unavailable
+		/// (e.g. Windows 7 without the Platform Update), falls back to the curated PNG
+		/// image for resx-backed emojis or a plain GDI+ text drawing of the glyph.
 		/// </summary>
 		/// <param name="selected">True to render against the selected-row background</param>
 		/// <param name="sizePx">The width and height in pixels of the icon</param>
@@ -135,11 +137,54 @@ namespace River.OneMoreAddIn.Commands
 			if (selected)
 			{
 				return selectedImage ??=
-					ColorGlyphRenderer.Instance.RenderGlyph(Glyph, sizePx, background, fallbackColor);
+					ColorGlyphRenderer.Instance?.RenderGlyph(Glyph, sizePx, background, fallbackColor)
+					?? RenderFallbackImage(selected, sizePx, background, fallbackColor);
 			}
 
 			return unselectedImage ??=
-				ColorGlyphRenderer.Instance.RenderGlyph(Glyph, sizePx, background, fallbackColor);
+				ColorGlyphRenderer.Instance?.RenderGlyph(Glyph, sizePx, background, fallbackColor)
+				?? RenderFallbackImage(selected, sizePx, background, fallbackColor);
+		}
+
+
+		// Windows 7 / no-D3D11 fallback; renders the glyph as plain monochrome GDI+ text
+		// (or the curated PNG for resx-backed emojis), pre-filled with the row background
+		// so it composites cleanly in the ListView cell
+		private Bitmap RenderFallbackImage(bool selected, int sizePx, Color background, Color fallbackColor)
+		{
+			// curated emojis have a pre-rendered PNG in resources; draw it scaled and
+			// pre-filled with the background color like the D3D renderer does
+			if (ResID is not null && Resx.ResourceManager.GetObject(ResID) is Bitmap resxImage)
+			{
+				var bitmap = new Bitmap(sizePx, sizePx);
+				using (var g = Graphics.FromImage(bitmap))
+				{
+					using var brush = new SolidBrush(background);
+					g.FillRectangle(brush, 0, 0, sizePx, sizePx);
+					g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+					g.DrawImage(resxImage,
+						(sizePx - resxImage.Width) / 2, (sizePx - resxImage.Height) / 2);
+				}
+				return bitmap;
+			}
+
+			// no PNG (grid-scanned emojis); draw the glyph itself in GDI+ text
+			var textBitmap = new Bitmap(sizePx, sizePx);
+			using (var g = Graphics.FromImage(textBitmap))
+			{
+				using var brush = new SolidBrush(background);
+				g.FillRectangle(brush, 0, 0, sizePx, sizePx);
+
+				using var font = new Font(FontFamily.GenericSansSerif, sizePx * 0.7f, FontStyle.Regular);
+				using var textBrush = new SolidBrush(fallbackColor);
+				var format = new StringFormat
+				{
+					Alignment = StringAlignment.Center,
+					LineAlignment = StringAlignment.Center
+				};
+				g.DrawString(Glyph, font, textBrush, new RectangleF(0, 0, sizePx, sizePx), format);
+			}
+			return textBitmap;
 		}
 	}
 
@@ -340,9 +385,13 @@ namespace River.OneMoreAddIn.Commands
 
 		public UnicodeEmojis()
 		{
-			map = ColorGlyphRenderer.Instance.GetSupportedCodepoints(FirstCodepoint, LastCodepoint)
-				.Select(cp => new Emoji(char.ConvertFromUtf32(cp), resID: null))
-				.ToList();
+			// when the D3D11/DirectWrite renderer is unavailable (Windows 7 without the
+			// Platform Update), the grid cannot be scanned or rendered at all; return an
+			// empty collection and let the dialog stay on the curated List view
+			map = ColorGlyphRenderer.Instance?.GetSupportedCodepoints(FirstCodepoint, LastCodepoint)
+				?.Select(cp => new Emoji(char.ConvertFromUtf32(cp), resID: null))
+				.ToList()
+				?? new List<Emoji>();
 		}
 
 

@@ -2007,6 +2007,10 @@ Citation</value>
     <value>X Mark</value>
     <comment>emoji</comment>
   </data>
+  <data name="EmojiDialog.Text.NoGrid" xml:space="preserve">
+    <value>The all-emoji grid requires graphics support that is not available on this system. Use the curated list instead.</value>
+    <comment>shown when the emoji grid tab is unavailable (e.g. Windows 7)</comment>
+  </data>
   <data name="EmojiDialog.Text" xml:space="preserve">
     <value>Insert Emojis</value>
     <comment>dialog title</comment>
@@ -4514,6 +4518,10 @@ All notebooks and their pages</value>
   <data name="PluginsSheet_introBox.Text" xml:space="preserve">
     <value>Manage my plugins</value>
     <comment>label</comment>
+  </data>
+  <data name="PreviewMarkdownCommand_WebViewUnavailable" xml:space="preserve">
+    <value>Unable to use this command; Edge WebView2 is not installed</value>
+    <comment>error message</comment>
   </data>
   <data name="PreviewMarkdownCommand_Title" xml:space="preserve">
     <value>Markdown Preview</value>
@@ -9411,5 +9419,140 @@ Thank you!</value>
   </data>
   <data name="_0336_OneNoteApplication_2013" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>0336.OneNoteApplication_2013.xsd;System.String, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089;Windows-1252</value>
+  </data>
+  <data name="e_Architecture" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Emoji\e_Architecture.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="e_Automobile" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Emoji\e_Automobile.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="e_BallotBox" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Emoji\e_BallotBox.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="e_Bell" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Emoji\e_Bell.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="e_Bullet" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Emoji\e_Bullet.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="e_Calendar" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Emoji\e_Calendar.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="e_Camera" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Emoji\e_Camera.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="e_Circle" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Emoji\e_Circle.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="e_Clipboard" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Emoji\e_Clipboard.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="e_Cloud" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Emoji\e_Cloud.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="e_Copyright" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Emoji\e_Copyright.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="e_Cross" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Emoji\e_Cross.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="e_Cycling" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Emoji\e_Cycling.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="e_Delta" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Emoji\e_Delta.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="e_Envelope" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Emoji\e_Envelope.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="e_Eyes" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Emoji\e_Eyes.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="e_Family" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Emoji\e_Family.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="e_Financial" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Emoji\e_Financial.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="e_Flag" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Emoji\e_Flag.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="e_Folder" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Emoji\e_Folder.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="e_Globe" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Emoji\e_Globe.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="e_Heart" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Emoji\e_Heart.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="e_Interrobang" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Emoji\e_Interrobang.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="e_LeftwardsArrow" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Emoji\e_LeftwardsArrow.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="e_Lock" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Emoji\e_Lock.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="e_Memo" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Emoji\e_Memo.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="e_Passwords" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Emoji\e_Passwords.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="e_Pencil" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Emoji\e_Pencil.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="e_Pushpin" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Emoji\e_Pushpin.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="e_Recycle" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Emoji\e_Recycle.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="e_RightwardsArrow" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Emoji\e_RightwardsArrow.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="e_Section" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Emoji\e_Section.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="e_Shazam" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Emoji\e_Shazam.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="e_Software" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Emoji\e_Software.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="e_Sports" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Emoji\e_Sports.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="e_SportsEU" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Emoji\e_SportsEU.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="e_Star" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Emoji\e_Star.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="e_Summary" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Emoji\e_Summary.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="e_Tasks" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Emoji\e_Tasks.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="e_Tools" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Emoji\e_Tools.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="e_Travel" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Emoji\e_Travel.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="e_Video" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Emoji\e_Video.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="e_Warning" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Emoji\e_Warning.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="e_Watch" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Emoji\e_Watch.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="e_XMark" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Emoji\e_XMark.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
   </data>
 </root>

@@ -180,6 +180,25 @@ namespace River.OneMoreAddIn.Commands
 				return;
 			}
 
+			// toast notifications require the Windows.UI.Notifications WinRT APIs, which
+			// exist only on Windows 8 and later; on Windows 7 the type load itself fails
+			// when the using-method is JIT-compiled, so the actual toast code is pushed
+			// into a separate method (ShowToast) that is never reached on Windows 7, and
+			// the reminder is logged instead
+			if (Environment.OSVersion.Version.Major < 6 ||
+				(Environment.OSVersion.Version.Major == 6 && Environment.OSVersion.Version.Minor < 2))
+			{
+				logger.WriteLine($"toast unavailable on this OS: {message}");
+				ShowBalloonTip(message, args);
+				return;
+			}
+
+			ShowToast(message, args);
+		}
+
+
+		private void ShowToast(string message, string args)
+		{
 			/*
 			<toast launch="onemore://RemindCommand/{pageid};{objectid}" activationType="protocol">
 			  <visual>
@@ -221,6 +240,14 @@ namespace River.OneMoreAddIn.Commands
 			ToastNotificationManager
 				.CreateToastNotifier(Resx.Reminder_ToastTitle)
 				.Show(new ToastNotification(doc));
+		}
+
+
+		// Windows 7 fallback for reminders; the OS has no WinRT so no toast is possible.
+		// The reminder is logged so it is still recorded and not silently swallowed
+		private void ShowBalloonTip(string message, string args)
+		{
+			logger.WriteLine($"reminder balloon: {message} ({args})");
 		}
 	}
 }

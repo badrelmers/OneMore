@@ -21,6 +21,12 @@ namespace River.OneMoreAddIn.Commands
 	/// </summary>
 	internal class PreviewMarkdownCommand : Command
 	{
+		// HKLM key registered by the Edge WebView2 Evergreen runtime installer; matches
+		// the check in ImportWebCommand
+		private const string ClientKey =
+			@"SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}";
+
+
 		public PreviewMarkdownCommand()
 		{
 		}
@@ -28,6 +34,17 @@ namespace River.OneMoreAddIn.Commands
 
 		public override async Task Execute(params object[] args)
 		{
+			// WebView2 preview is not available without the Edge WebView2 runtime, which
+			// is not installed (and no longer distributed) on Windows 7; show a clear
+			// message instead of an empty window that closes immediately
+			var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(ClientKey);
+			if (key is null)
+			{
+				ShowError(Resx.PreviewMarkdownCommand_WebViewUnavailable);
+				return;
+			}
+			key.Dispose();
+
 			using var one = new OneNote(out var page, out var ns);
 			var bounds = one.GetCurrentMainWindowBounds();
 

@@ -5,6 +5,7 @@
 namespace River.OneMoreAddIn.Commands
 {
 	using River.OneMoreAddIn.Settings;
+	using System;
 	using System.IO;
 	using System.Linq;
 	using System.Threading.Tasks;
@@ -146,6 +147,23 @@ namespace River.OneMoreAddIn.Commands
 
 
 		protected static void SendToast(string message)
+		{
+			// toast notifications require the Windows.UI.Notifications WinRT APIs, which
+			// exist only on Windows 8 and later; on Windows 7 the type load itself fails
+			// when the using-method is JIT-compiled, so the actual toast code is pushed
+			// into a separate method (ShowToast) that is never reached on Windows 7
+			if (Environment.OSVersion.Version.Major < 6 ||
+				(Environment.OSVersion.Version.Major == 6 && Environment.OSVersion.Version.Minor < 2))
+			{
+				Logger.Current.WriteLine($"toast unavailable on this OS: {message}");
+				return;
+			}
+
+			ShowToast(message);
+		}
+
+
+		private static void ShowToast(string message)
 		{
 			var doc = ToastNotificationManager.GetTemplateContent(ToastTemplateType.ToastImageAndText01);
 
