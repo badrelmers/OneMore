@@ -291,13 +291,34 @@ namespace River.OneMoreAddIn.UI
 		/// detaching from a remote session or changing the display scale while OneNote runs.
 		/// Scaling the point size by actual/system makes AutoScaleMode.Font measure and lay
 		/// out as if the system DPI matched the monitor. Returns 1.0 when they already match.
+		/// The result also carries <see cref="AccessibilityBoost"/>, so every consumer of the
+		/// ambient scale - the forms, the user controls, the settings sheets, and the explicit
+		/// fonts swept by ScaleExplicitFonts - is enlarged by the same factor without any call
+		/// site needing to know about it.
 		/// </remarks>
 		/// <param name="actualDpi">The DPI of the monitor, e.g. from GetDpi</param>
 		public static float GetAmbientFontScale(int actualDpi)
 		{
 			var system = GetSystemDpi();
-			return system > 0 && actualDpi > 0 ? actualDpi / (float)system : 1f;
+			var scale = system > 0 && actualDpi > 0 ? actualDpi / (float)system : 1f;
+			return scale * AccessibilityBoost;
 		}
+
+
+		/// <summary>
+		/// The font-size increase applied to every dialog and settings sheet on top of the
+		/// DPI factor, so text that ships at OneMore's small 8.25pt design size is readable.
+		/// 1.2727 enlarges 8.25pt to 10.5pt (a 3px increase at 96dpi) and 9pt to 11.45pt;
+		/// it composes multiplicatively with the DPI factor everywhere the ambient scale is
+		/// used, so it cannot be applied twice by accident.
+		/// </summary>
+		/// <remarks>
+		/// The OneNote ribbon itself is outside the add-in's control: it is a native Office
+		/// surface whose face size follows the Office UI font ("Segoe UI", set in Office's
+		/// own options or the registry), not anything a COM add-in can restyle. Everything
+		/// the add-in owns - dialogs, settings sheets, message boxes - is boosted here.
+		/// </remarks>
+		public const float AccessibilityBoost = 1.2727f;
 
 
 		/// <summary>

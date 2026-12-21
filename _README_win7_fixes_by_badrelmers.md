@@ -14,12 +14,13 @@ not newer Windows. Everything below is written with that target in mind.
 | `patches/0001-win7-fixes-v2.patch` | Round 1 + round 2 as previously delivered (the state before the compile fix). |
 | `patches/0002-fix-cs9338.patch` | **Incremental**: applies **on top of 0001**. Fixes the CS9338 compile error. |
 | `patches/0003-event-driven-identity.patch` | **Incremental**: applies **on top of 0002**. Replaces all identity polling with OneNote's `OnHierarchyChange` event; hashtags default off; Colorize sheet fix. |
+| `patches/0004-com-events-and-font-boost.patch` | **Incremental**: applies **on top of 0003**. Fixes the CS0104 `DISPPARAMS` ambiguity (sink rewritten onto `ComEventsHelper`); +3px font boost for all dialogs/sheets/message boxes. |
 | `patches/win7-fixes-cumulative.patch` | Everything in one patch (applies on **pristine** `acda722d`). |
 | `_README_win7_fixes_by_badrelmers.md` | This file (also at repo root when patched). |
 | `_CHANGELOG_win7_fixes_by_badrelmers.md` | Versioned change log (also at repo root when patched). |
 
 The patch chain is additive: each numbered patch applies on top of the
-previous one, so future patches will apply on top of `0003`, and so on.
+previous one, so future patches will apply on top of `0004`, and so on.
 
 ## How to apply
 
@@ -33,6 +34,7 @@ git checkout acda722d
 git apply patches/0001-win7-fixes-v2.patch
 git apply patches/0002-fix-cs9338.patch       # each later patch on top of the previous
 git apply patches/0003-event-driven-identity.patch
+git apply patches/0004-com-events-and-font-boost.patch
 # ... future patches continue the chain
 ```
 
@@ -168,6 +170,38 @@ as the backstop for any other sheet-construction failure.
 `HashtagSheet`, and `HashtagDialog` — new installs start with hashtag scanning
 off. Users with an explicit setting are unaffected.
 
+### Fix 10 (v5 / patch 0004) — CS0104: 'DISPPARAMS' is an ambiguous reference
+`HierarchyChangeService.cs` (from fix 8) used `DISPPARAMS` with both
+`System.Runtime.InteropServices` and `...ComTypes` imported, and the type
+exists in both namespaces → CS0104 twice (sink interface + Sink.Invoke). The
+sink was rewritten so the ambiguous type is gone at the root: the
+subscription now uses **`ComEventsHelper.Combine/Remove`** — the runtime
+machinery aximp-generated ActiveX wrappers use — which owns its `IDispatch`
+sink internally, answers OneNote's QueryInterface for the event interface
+properly, and dispatches the event dispid into a managed delegate. The
+discovered parameter count picks the delegate arity (0/1/2 args). Only
+`IProvideClassInfo` remains declared with `[ComImport]` (for the type-info
+walk); the hand-rolled `IDispatch`/`IConnectionPoint*` declarations are gone.
+
+### Fix 11 (v5 / patch 0004) — small dialog text, +3px font boost
+OneMore's dialogs ship with an 8.25pt design font and OneNote's ribbon draws
+with Office's UI font (Segoe UI) — noticeably larger, which makes the add-in's
+dialogs look "small". The ribbon cannot be matched: it is a native Office
+surface whose font follows the Office UI font, which a COM add-in cannot
+restyle. So every surface the add-in **does** own was enlarged instead:
+`Scaling.AccessibilityBoost` (×1.2727) is now part of
+`GetAmbientFontScale`, which turns the 8.25pt ambient font into 10.5pt
+(+3px at 96dpi) and sweeps every explicit non-ambient font (message text,
+toolstrips, card headers) by the same factor via the existing
+`ScaleExplicitFonts` walk. Because the boost composes multiplicatively with
+the DPI factor, it cannot double-apply; row heights, auto-sizing and
+`AutoScaleMode.Font` layout all follow the runtime font, so nothing clips.
+Covered: all ~39 `MoreForm` dialogs, settings sheets (`SheetBase`),
+message boxes (`MoreMessageBox`), toolstrips (`MoreMenuStrip`), rich-text
+labels. Not covered by design: the OneNote ribbon and the tray's system
+context menu (both native; the tray uses `ContextMenu`, which has no font
+property).
+
 ## Surveyed and found safe on Win7 (no fix needed)
 `GetDpiForWindow`/`GetSystemMetricsForDpi` (already guarded),
 DWM dark-mode attributes / uxtheme ordinals (already try/catch'd,
@@ -176,9 +210,12 @@ DWM dark-mode attributes / uxtheme ordinals (already try/catch'd,
 `System.Data.SQLite` (hashtags), UIAutomationClient, package versions
 (Bcl.AsyncInterfaces 9.0.9, System.* 4.x shims) — all Win7-era safe.
 
-## Files changed (16 files + 45 restored PNGs + 2 docs)
+## Files changed (17 files + 45 restored PNGs + 2 docs)
 ```
---- v3 (patch 0002) ---
+--- v5 (patch 0004) ---
+OneMore/Services/Identity/HierarchyChangeService.cs (rewritten sink: ComEventsHelper, no DISPPARAMS)
+OneMore/UI/Scaling.cs                            (AccessibilityBoost 1.2727 in GetAmbientFontScale)
+--- v4 (patch 0003) ---
 OneMore/Services/Identity/IdentityPass.cs        (compile fix: internal CachedNotebook)
 OneMore/Services/Identity/IdentityStage.cs        (cache type follows)
 --- v3 files: patch 0002 end state ---
@@ -228,7 +265,7 @@ OneMore/Properties/Emoji/*.png                   +45 files (restored from 7.1.0)
 - API audit of every ComTypes/COM call in `HierarchyChangeService` against the
   documented .NET signatures (incl. the 5-arg `GetDocumentation`), and of the
   COM interface vtable orders against the canonical oaidl/ocidl IDL.
-- **Patch chain round-trip: pristine `acda722d` + 0001 + 0002 + 0003
+- **Patch chain round-trip: pristine `acda722d` + 0001 + 0002 + 0003 + 0004
   reproduces the exact final tree (git tree-hash comparison).** The cumulative
   patch is verified the same way.
 

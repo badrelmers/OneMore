@@ -3,6 +3,35 @@
 Format loosely based on Keep-a-Changelog; one entry per delivered patch.
 Base: upstream OneMore main `acda722d` (8.1.1+17, 2026-12-18).
 
+## [v5] — 2026-12-21
+### Fixed
+- **CS0104 compile errors** in `HierarchyChangeService.cs`: `DISPPARAMS` is ambiguous
+  between `System.Runtime.InteropServices` and `...ComTypes` when both namespaces are
+  imported. The event sink was rewritten so the ambiguous type is gone entirely: the
+  subscription now goes through `System.Runtime.InteropServices.ComEventsHelper` — the
+  same runtime machinery aximp-generated ActiveX wrappers use — which owns its own
+  `IDispatch` sink internally, answers OneNote's QueryInterface properly, and dispatches
+  the event dispid into a managed delegate. The event iid, dispid, and parameter count
+  are still discovered from OneNote's own type library at runtime; the delegate arity is
+  chosen to match the discovered parameter count (0, 1, or 2).
+- The `IConnectionPoint`/`IConnectionPointContainer`/`IDispatch` ComImport declarations
+  were dropped (only `IProvideClassInfo` remains, for the type-info walk).
+
+### Added
+- **Bigger dialog text**: `Scaling.AccessibilityBoost` (×1.2727) is now part of
+  `Scaling.GetAmbientFontScale`, enlarging every dialog, settings sheet, and message box
+  the add-in owns: the 8.25pt design font becomes 10.5pt (+3px at 96dpi) and every
+  explicit non-ambient font (9pt message text, toolstrips, card headers) is scaled by the
+  same factor by the existing explicit-font sweep. The factor composes multiplicatively
+  with the DPI scale, so it cannot double-apply, and layout (row heights, auto-size,
+  `AutoScaleMode.Font`) follows because everything is derived from the runtime font.
+  The OneNote ribbon itself is not affected: it is a native Office surface whose font
+  follows the Office UI font, which a COM add-in cannot restyle.
+
+### Patch numbering
+- `0004-com-events-and-font-boost.patch` applies **on top of 0003**.
+- Cumulative `win7-fixes-cumulative.patch` = pristine → v5 in one patch.
+
 ## [v4] — 2026-12-19
 ### Removed
 - **All identity polling.** The `IdentityStage` (2-minute timer pass) and its startup

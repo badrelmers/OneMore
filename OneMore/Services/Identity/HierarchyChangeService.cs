@@ -11,7 +11,6 @@ namespace River.OneMoreAddIn.Identity
 	using System.Threading;
 	using System.Threading.Tasks;
 
-
 	/// <summary>
 	/// Subscribes to OneNote's OnHierarchyChange event and brings the identity catalog up to
 	/// date only when OneNote itself says the hierarchy changed, instead of polling it on a
@@ -22,12 +21,15 @@ namespace River.OneMoreAddIn.Identity
 	/// interop assembly does not surface them as managed events, so this class does that work
 	/// itself. It reads the coclass type information of the application object (through
 	/// IProvideClassInfo), walks the coclass's source interfaces to find the one whose
-	/// functions include OnHierarchyChange, and remembers both that interface's iid and the
-	/// event's dispid. It then advises a plain IDispatch sink that turns the matching Invoke
-	/// into a callback here. Nothing is hard-coded: the iid and dispid come from OneNote's own
+	/// functions include OnHierarchyChange, and remembers that interface's iid, the event's
+	/// dispid, and its parameter count. It then advises a sink through
+	/// System.Runtime.InteropServices.ComEventsHelper - the same runtime machinery the
+	/// aximp-generated wrappers use for ActiveX events - which owns a plain IDispatch sink,
+	/// matches the incoming Invoke by dispid, and dispatches it into a delegate here.
+	/// Nothing is hard-coded: the iid, dispid and argument count all come from OneNote's own
 	/// type library at runtime, so this binds to whatever OneNote implements the documented
 	/// event on. The Microsoft docs state "Events cannot currently be added in managed code"
-	/// for this API; a connection-point sink is the way around that.
+	/// for this API; ComEventsHelper is the supported way around that.
 	/// </remarks>
 	internal sealed class HierarchyChangeService : Loggable
 	{
@@ -36,16 +38,16 @@ namespace River.OneMoreAddIn.Identity
 		// notifications in a row, and only the last one needs a pass
 		private static readonly TimeSpan DebounceDelay = TimeSpan.FromSeconds(2);
 
-		private const int E_NOTIMPL = unchecked((int)0x80004001);
-
 		private readonly Func<IApplication> applicationFactory;
 		private readonly Func<Task> onChanged;
 		private readonly object gate = new();
 
-		private Sink sink;
-		private IConnectionPoint point;
-		private int cookie;
+		// the sink is advised on one application object and must be removed from that same
+		// object, so both are held for the life of the subscription
+		private IApplication application;
+		private Delegate handler;
 		private int hierarchyDispid;
+		private Guid eventsIid;
 		private CancellationTokenSource canceller;
 		private int running;   // Interlocked
 		private bool disposed;
@@ -79,35 +81,47 @@ namespace River.OneMoreAddIn.Identity
 
 				try
 				{
-					var application = applicationFactory();
+					application = applicationFactory();
 
-					if (!FindEventInterface(application, out var dispid, out var iid))
+					if (!FindEventInterface(
+						application, out var dispid, out var iid, out var paramCount))
 					{
 						logger.WriteLine(
 							"hierarchy service could not find OnHierarchyChange in OneNote's type info");
 						return false;
 					}
 
+					if (paramCount < 0 || paramCount > 2)
+					{
+						// the sink dispatches the Invoke arguments straight into the delegate,
+						// so the arity must be one this class can bind; OnHierarchyChange is
+						// documented with none or one, so anything else is unexpected
+						logger.WriteLine(
+							$"hierarchy service: OnHierarchyChange has {paramCount} parameters, unsupported");
+						return false;
+					}
+
 					hierarchyDispid = dispid;
+					eventsIid = iid;
 
-					if (application is not IConnectionPointContainer container)
+					// the delegate arity must match the event's parameter count exactly or
+					// every notification would fail to dispatch
+					if (paramCount == 0)
 					{
-						logger.WriteLine("hierarchy service: application has no connection points");
-						return false;
+						handler = new Action(OnEvent);
+					}
+					else if (paramCount == 1)
+					{
+						handler = new Action<object>(_ => OnEvent());
+					}
+					else
+					{
+						handler = new Action<object, object>((a, b) => OnEvent());
 					}
 
-					var findIid = iid;
-					container.FindConnectionPoint(ref findIid, out point);
-					if (point is null)
-					{
-						logger.WriteLine("hierarchy service could not find the event connection point");
-						return false;
-					}
+					ComEventsHelper.Combine(application, eventsIid, hierarchyDispid, handler);
 
-					sink = new Sink(this);
-					point.Advise(sink, out cookie);
-
-					logger.WriteLine($"hierarchy service subscribed (dispid {dispid})");
+					logger.WriteLine($"hierarchy service subscribed (dispid {dispid}, {paramCount} arguments)");
 					return true;
 				}
 				catch (Exception exc)
@@ -143,7 +157,8 @@ namespace River.OneMoreAddIn.Identity
 			}
 		}
 
-		// called by the sink on OneNote's own callback thread: must return immediately and
+
+		// called by the delegate on OneNote's own callback thread: must return immediately and
 		// must never let an exception escape back into COM
 		private void OnEvent()
 		{
@@ -191,48 +206,35 @@ namespace River.OneMoreAddIn.Identity
 
 		private void Release()
 		{
-			if (point is not null)
+			if (application is not null && handler is not null && hierarchyDispid > 0)
 			{
 				try
 				{
-					if (cookie != 0)
-					{
-						point.Unadvise(cookie);
-					}
+					ComEventsHelper.Remove(application, eventsIid, hierarchyDispid, handler);
 				}
 				catch
 				{
 					// OneNote may already be gone at shutdown
 				}
-
-				try
-				{
-					Marshal.ReleaseComObject(point);
-				}
-				catch
-				{
-					// already released
-				}
-
-				point = null;
-				cookie = 0;
 			}
 
-			sink = null;
+			handler = null;
+			application = null;
 		}
-
 
 		// finds the event interface and the dispid of OnHierarchyChange in the type information
 		// of the OneNote application object's coclass
 		private static bool FindEventInterface(
-			IApplication application, out int dispid, out Guid iid)
+			IApplication application, out int dispid, out Guid iid, out int paramCount)
 		{
 			dispid = -1;
 			iid = Guid.Empty;
+			paramCount = -1;
 
 			try
 			{
-				if (application is not IProvideClassInfo provider)
+				var provider = application as IProvideClassInfo;
+				if (provider is null)
 				{
 					return false;
 				}
@@ -267,7 +269,7 @@ namespace River.OneMoreAddIn.Identity
 								continue;
 							}
 
-							var found = ReadDispid(eventInfo, out dispid, out iid);
+							var found = ReadDispid(eventInfo, out dispid, out iid, out paramCount);
 							Marshal.ReleaseComObject(eventInfo);
 							if (found)
 							{
@@ -296,10 +298,12 @@ namespace River.OneMoreAddIn.Identity
 
 
 		// reads the event interface's functions looking for OnHierarchyChange
-		private static bool ReadDispid(ITypeInfo eventInfo, out int dispid, out Guid iid)
+		private static bool ReadDispid(
+			ITypeInfo eventInfo, out int dispid, out Guid iid, out int paramCount)
 		{
 			dispid = -1;
 			iid = Guid.Empty;
+			paramCount = -1;
 
 			try
 			{
@@ -325,6 +329,9 @@ namespace River.OneMoreAddIn.Identity
 							if (name == "OnHierarchyChange")
 							{
 								dispid = func.memid;
+								// cParams counts the parameters; the sink binds the delegate
+								// by this arity, so it decides what can be subscribed
+								paramCount = func.cParams;
 								return true;
 							}
 						}
@@ -346,57 +353,8 @@ namespace River.OneMoreAddIn.Identity
 
 			return false;
 		}
-
-		// a classic IDispatch sink; OneNote invokes the event dispid on it. Only Invoke does
-		// anything; the other members return E_NOTIMPL, which is all a connection point needs
-		// from a sink that only consumes events. Declared here because the interop assembly
-		// does not offer one and managed events are not supported for OneNote's Application.
-		[ComVisible(true)]
-		[ClassInterface(ClassInterfaceType.None)]
-		private sealed class Sink : IDispatch
-		{
-			private readonly HierarchyChangeService owner;
-
-			public Sink(HierarchyChangeService owner)
-			{
-				this.owner = owner;
-			}
-
-
-			public int GetTypeInfoCount(out int pctinfo)
-			{
-				pctinfo = 0;
-				return E_NOTIMPL;
-			}
-
-
-			public int GetTypeInfo(int iTInfo, int lcid, out IntPtr pTypeInfo)
-			{
-				pTypeInfo = IntPtr.Zero;
-				return E_NOTIMPL;
-			}
-
-
-			public int GetIDsOfNames(
-				[In] ref Guid riid, IntPtr rgszNames, int cNames, int lcid, IntPtr rgDispId)
-			{
-				return E_NOTIMPL;
-			}
-
-
-			public int Invoke(
-				int dispIdMember, [In] ref Guid riid, int lcid, ushort wFlags,
-				ref DISPPARAMS dispParams, IntPtr varResult, IntPtr pExcepInfo, IntPtr puArgErr)
-			{
-				if (dispIdMember == owner.hierarchyDispid)
-				{
-					owner.OnEvent();
-				}
-
-				return 0;
-			}
-		}
 	}
+
 	// The standard COM interfaces the event subscription needs, declared exactly as in the
 	// Windows SDK IDL (oaidl.idl, ocidl.idl / olectl.idl) with their documented vtable orders.
 	// They are not in the OneNote interop assembly, and only ITypeInfo/ITypeLib come with
@@ -411,79 +369,5 @@ namespace River.OneMoreAddIn.Identity
 		/// <summary>Retrieves the ITypeInfo for the object's coclass entry in its type library.</summary>
 		[PreserveSig]
 		int GetClassInfo(out ITypeInfo classInfo);
-	}
-
-
-	/// <summary>IConnectionPointContainer, ocidl.idl / olectl.idl.</summary>
-	[ComImport]
-	[Guid("B196B284-BAB4-101B-B69C-00AA00341D07")]
-	[InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-	internal interface IConnectionPointContainer
-	{
-		/// <summary>Enumerates the connection points.</summary>
-		[PreserveSig]
-		int EnumConnectionPoints(out IntPtr enumPoints);
-
-		/// <summary>Finds the connection point for the given interface iid.</summary>
-		[PreserveSig]
-		int FindConnectionPoint(ref Guid iid, out IConnectionPoint point);
-	}
-
-
-	/// <summary>IConnectionPoint, ocidl.idl / olectl.idl.</summary>
-	[ComImport]
-	[Guid("B196B286-BAB4-101B-B69C-00AA00341D07")]
-	[InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-	internal interface IConnectionPoint
-	{
-		/// <summary>Gets the iid of the interface this point fires.</summary>
-		[PreserveSig]
-		int GetConnectionInterface(out Guid iid);
-
-		/// <summary>Gets the container of this point.</summary>
-		[PreserveSig]
-		int GetConnectionPointContainer(out IConnectionPointContainer container);
-
-		/// <summary>Advises the sink; the cookie unadvises it.</summary>
-		[PreserveSig]
-		int Advise(object sink, out int cookie);
-
-		/// <summary>Unadvises the sink with the cookie Advise returned.</summary>
-		[PreserveSig]
-		int Unadvise(int cookie);
-
-		/// <summary>Enumerates the current connections.</summary>
-		[PreserveSig]
-		int EnumConnections(out IntPtr enumConnections);
-	}
-
-
-	/// <summary>
-	/// IDispatch, oaidl.idl, as a sink answers it: only Invoke is real, the rest are
-	/// E_NOTIMPL stubs. A connection point keeps an advise sink that answers IDispatch this way.
-	/// </summary>
-	[ComImport]
-	[Guid("00020400-0000-0000-C000-000000000046")]
-	[InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-	internal interface IDispatch
-	{
-		/// <summary>Says how many type infos; zero here.</summary>
-		[PreserveSig]
-		int GetTypeInfoCount(out int count);
-
-		/// <summary>Not implemented by this sink.</summary>
-		[PreserveSig]
-		int GetTypeInfo(int index, int lcid, out IntPtr typeInfo);
-
-		/// <summary>Not implemented by this sink.</summary>
-		[PreserveSig]
-		int GetIDsOfNames(
-			ref Guid iid, IntPtr names, int count, int lcid, IntPtr dispIds);
-
-		/// <summary>The event notification: OneNote invokes the event dispid here.</summary>
-		[PreserveSig]
-		int Invoke(
-			int dispid, ref Guid iid, int lcid, ushort flags,
-			ref DISPPARAMS parameters, IntPtr result, IntPtr exceptionInfo, IntPtr argError);
 	}
 }
