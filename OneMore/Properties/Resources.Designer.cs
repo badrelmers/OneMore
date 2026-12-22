@@ -18407,6 +18407,15 @@ namespace River.OneMoreAddIn.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string shown in the panel when a settings sheet fails to open.
+        /// </summary>
+        internal static string SettingsDialog_sheetError {
+            get {
+                return ResourceManager.GetString("SettingsDialog_sheetError", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Settings.xml.
         /// </summary>
         internal static string SettingsFilename {

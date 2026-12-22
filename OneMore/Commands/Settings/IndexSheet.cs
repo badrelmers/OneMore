@@ -67,7 +67,11 @@ namespace River.OneMoreAddIn.Settings
 			}
 			else
 			{
-				RefreshStatus();
+				// the catalog's statistics — which on a large index mean a full dbstat scan —
+				// are read on the thread pool once the sheet is on screen, so opening the
+				// sheet never freezes the settings dialog
+				statusLabel.Text = "...";
+				loaded += (s, e) => RefreshStatus();
 			}
 
 			UpdateControls();
@@ -88,52 +92,84 @@ namespace River.OneMoreAddIn.Settings
 		}
 
 
-		// says what the index holds, if anything has been indexed
+		// says what the index holds, if anything has been indexed. The reading runs on the
+		// thread pool — on a large catalog the size statistics are a full dbstat scan, which
+		// would freeze the settings dialog for minutes if it ran on the UI thread — and the
+		// label is updated when it is done. Toggling the check boxes schedules a refresh the
+		// same way, coalescing behind refreshPending so rapid toggles read the catalog once.
 		private void RefreshStatus()
 		{
-			try
+			if (refreshPending)
 			{
-				hasIndex = IndexProvider.CatalogExists();
-				if (hasIndex)
+				return;
+			}
+
+			refreshPending = true;
+			statusLabel.Text = "...";
+
+			var all = allBox.Checked;
+
+			_ = Task.Run(() =>
+			{
+				string text = null;
+				bool haveIndex = false;
+
+				try
 				{
-					using var index = new IndexProvider();
-
-					// what the index is for is the notebooks that are chosen, as the check boxes
-					// show them now, even if their pages are not yet gone from the index
-					var chosen = new HashSet<string>(index.ReadNotebooks()
-						.Where(n => n.Included)
-						.Select(n => n.NotebookKey));
-
-					var all = allBox.Checked;
-					var stats = index.ReadStatistics(key => all || chosen.Contains(key));
-
-					if (stats.TotalPages > 0)
+					haveIndex = IndexProvider.CatalogExists();
+					if (haveIndex)
 					{
-						statusLabel.Text = string.Format(
-							Resx.IndexSheet_statusOf,
-							stats.Pages, Math.Max(stats.TotalPages, stats.Pages),
-							stats.Paragraphs, stats.Bytes / Megabyte);
+						using var index = new IndexProvider();
 
-						return;
-					}
+						// what the index is for is the notebooks that are chosen, as the check
+						// boxes show them now, even if their pages are not yet gone from the index
+						var chosen = new HashSet<string>(index.ReadNotebooks()
+							.Where(n => n.Included)
+							.Select(n => n.NotebookKey));
 
-					if (stats.Pages > 0)
-					{
-						statusLabel.Text = string.Format(
-							Resx.IndexSheet_status,
-							stats.Pages, stats.Paragraphs, stats.Bytes / Megabyte);
+						var stats = index.ReadStatistics(key => all || chosen.Contains(key));
 
-						return;
+						if (stats.TotalPages > 0)
+						{
+							text = string.Format(
+								Resx.IndexSheet_statusOf,
+								stats.Pages, Math.Max(stats.TotalPages, stats.Pages),
+								stats.Paragraphs, stats.Bytes / Megabyte);
+						}
+						else if (stats.Pages > 0)
+						{
+							text = string.Format(
+								Resx.IndexSheet_status,
+								stats.Pages, stats.Paragraphs, stats.Bytes / Megabyte);
+						}
 					}
 				}
-			}
-			catch (Exception exc)
-			{
-				logger.WriteLine("error reading the text index status", exc);
-			}
+				catch (Exception exc)
+				{
+					logger.WriteLine("error reading the text index status", exc);
+				}
 
-			statusLabel.Text = Resx.IndexSheet_statusNone;
+				if (IsDisposed || !IsHandleCreated)
+				{
+					// the dialog closed while the catalog was being read; nothing to update
+					return;
+				}
+
+				BeginInvoke(new MethodInvoker(() =>
+				{
+					refreshPending = false;
+					hasIndex = haveIndex;
+
+					// enabledBox/allBox may have been toggled while the catalog was being
+					// read; refresh the links against the state now on screen
+					UpdateControls();
+					statusLabel.Text = text ?? Resx.IndexSheet_statusNone;
+				}));
+			});
 		}
+
+
+		private bool refreshPending;
 
 
 		private void ToggleEnabled(object sender, EventArgs e)

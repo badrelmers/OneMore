@@ -43,10 +43,19 @@ namespace River.OneMoreAddIn.Settings
 		}
 
 
+		/// <summary>
+		/// Raised after the sheet is loaded; a constructor can subscribe to defer work that
+		/// needs a live handle or should not run before the sheet is on screen. Sheets are
+		/// user controls, so this fires once, after OnLoad.
+		/// </summary>
+		public event EventHandler Loaded;
+
+
 		protected override void OnLoad(EventArgs e)
 		{
 			base.OnLoad(e);
 			LoadControls(Controls);
+			Loaded?.Invoke(this, e);
 		}
 
 

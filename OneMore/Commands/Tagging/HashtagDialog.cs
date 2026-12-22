@@ -86,6 +86,8 @@ namespace River.OneMoreAddIn.Commands
 			palette.NonsequentialMatching = general.Get<bool>("nonseqMatching");
 			experimental = general.Get<bool>("experimental");
 
+			// matches HashtagStage.HashtagsEnabled: the "disabled" key defaults to true,
+			// disabling the scan/schedule buttons only when hashtags are actually off
 			if (setprovider.GetCollection(nameof(HashtagSheet)).Get("disabled", true))
 			{
 				scanButton.Enabled = false;

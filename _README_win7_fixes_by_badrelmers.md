@@ -17,12 +17,13 @@ not newer Windows. Everything below is written with that target in mind.
 | `patches/0004-com-events-and-font-boost.patch` | **Incremental**: applies **on top of 0003**. Fixes the CS0104 `DISPPARAMS` ambiguity (sink rewritten onto `ComEventsHelper`); +3px font boost for all dialogs/sheets/message boxes. |
 | `patches/0005-settings-ui-and-compile-fixes.patch` | **Incremental**: applies **on top of 0004**. Fixes CS0234 (`Helpers.ApplicationFactory`), CS0104 (`TYPEATTR`/`FUNCDESC`), CS0019 (`IMPLTYPEFLAGS & 0x2`); font boost becomes the "Text size" setting (Default/+1..+6 px). |
 | `patches/0006-fix-test-fakehierarchy-cs1674.patch` | **Incremental**: applies **on top of 0005**. Fixes the CS1674 in the **test project** (`using` on `FakeHierarchy`, which is not disposable — modifiers dropped). |
+| `patches/0007-behavior-fixes.patch` | **Incremental**: applies **on top of 0006**. Fixes what v7 shipped wrong: hashtags truly off by default (dropped `!` restored everywhere incl. tray), Colorize sheet opens and shows errors inline instead of dead-clicking, Search Index sheet no longer freezes minutes on a large catalog (stats moved off the UI thread). |
 | `patches/win7-fixes-cumulative.patch` | Everything in one patch (applies on **pristine** `acda722d`). |
 | `_README_win7_fixes_by_badrelmers.md` | This file (also at repo root when patched). |
 | `_CHANGELOG_win7_fixes_by_badrelmers.md` | Versioned change log (also at repo root when patched). |
 
 The patch chain is additive: each numbered patch applies on top of the
-previous one, so future patches will apply on top of `0006`, and so on.
+previous one, so future patches will apply on top of `0007`, and so on.
 
 ## How to apply
 
@@ -39,6 +40,7 @@ git apply patches/0003-event-driven-identity.patch
 git apply patches/0004-com-events-and-font-boost.patch
 git apply patches/0005-settings-ui-and-compile-fixes.patch
 git apply patches/0006-fix-test-fakehierarchy-cs1674.patch
+git apply patches/0007-behavior-fixes.patch
 # ... future patches continue the chain
 ```
 
@@ -245,6 +247,41 @@ using` it directly. Only the test declarations were wrong. (This fix only
 affects building/running `OneMoreTests`; the add-in itself already compiled —
 `River.OneMoreAddIn.dll` built in the same log.)
 
+### Fix 15 (v8 / patch 0007) — hashtags were on despite "disabled by default"
+Upstream gates hashtags with `!Get("disabled", false)` — on by default. v3 flipped
+the default to off but dropped the `!`, so the property returned "is disabled":
+on a fresh config that is `true`, and the service started, the tray launched and
+the Settings box sat unchecked (its default had been flipped with no negation to
+compensate). v8 restores the negation and keeps the intended default-off —
+`!Get("disabled", true)` — in `HashtagStage`, `HashtagDialog`, and the tray's
+`ScanningJob` (whose old `false` default would have made the tray scan on the
+installs the add-in considers off). The sheet writes `Add("disabled", checked)`
+in both states, because removing the key on un-check would fall back to the
+disabled default and turn the service off again. After this, a fresh config
+starts no hashtag service, no tray, and the Settings box reads the truth.
+
+### Fix 16 (v8 / patch 0007) — Colorize sheet "nothing shows up"
+Two layers. The sheet's constructor can throw on some machines — it enumerates
+fonts through GDI+ and a `PrivateFontCollection`, rewrites list decimals for the
+locale, and loads 64 language PNGs — and until v6 that exception vanished into
+the discarded `Navigate` Task (nav highlights, panel unchanged = dead click).
+The v6 catch popped a message box and returned, which still left the panel
+unchanged under a highlighted link. v8: the panel is cleared and the error is
+shown inline (new string `SettingsDialog_sheetError`) under the nav heading, and
+the sheet itself wraps the font-list, decimal-rewrite, and language loads in
+try/catch so it degrades to empty boxes instead of dying. If the sheet still
+fails after this, the panel will say why — send that text.
+
+### Fix 17 (v8 / patch 0007) — Search Index sheet froze minutes on a big catalog
+The sheet constructor read the catalog statistics synchronously on the UI
+thread; the size figure is a `dbstat` scan of the whole database file (600 MB in
+the report). The stats are now read on the thread pool — the sheet appears
+instantly with "..." and the label fills in when the numbers arrive. The first
+read is deferred to the new `SheetBase.Loaded` event (a user control's handle is
+not created in its constructor, so `BeginInvoke` there would throw); check-box
+toggles coalesce behind `refreshPending`, and a dialog closed mid-read is
+detected and its update is dropped.
+
 ## Surveyed and found safe on Win7 (no fix needed)
 `GetDpiForWindow`/`GetSystemMetricsForDpi` (already guarded),
 DWM dark-mode attributes / uxtheme ordinals (already try/catch'd,
@@ -253,8 +290,19 @@ DWM dark-mode attributes / uxtheme ordinals (already try/catch'd,
 `System.Data.SQLite` (hashtags), UIAutomationClient, package versions
 (Bcl.AsyncInterfaces 9.0.9, System.* 4.x shims) — all Win7-era safe.
 
-## Files changed (21 files + 45 restored PNGs + 2 docs)
+## Files changed (28 files + 45 restored PNGs + 2 docs)
 ```
+--- v8 (patch 0007) ---
+OneMore/Commands/Tagging/HashtagStage.cs        (A: `!` restored; default-off kept)
+OneMore/Commands/Settings/HashtagSheet.cs        (A: explicit disabled value both states)
+OneMore/Commands/Tagging/HashtagDialog.cs        (A: default aligned, comment)
+OneMoreTray/ScanningJob.cs                       (A: tray abort default aligned)
+OneMore/Commands/Settings/SettingsDialog.cs      (B: ctor-throw → inline panel error)
+OneMore/Commands/Settings/ColorizerSheet.cs      (B: font/locale/language try-catch)
+OneMore/Commands/Settings/IndexSheet.cs          (D: stats on thread pool, Loaded event)
+OneMore/Commands/Settings/SheetBase.cs           (D: new Loaded event)
+OneMore/Properties/Resources.resx                (B: SettingsDialog_sheetError)
+OneMore/Properties/Resources.Designer.cs         (B: its getter)
 --- v7 (patch 0006) ---
 OneMoreTests/Identity/IdentityPassTests.cs   (drop bogus `using` on FakeHierarchy)
 --- v6 (patch 0005) ---
@@ -318,7 +366,7 @@ OneMore/Properties/Emoji/*.png                   +45 files (restored from 7.1.0)
   documented .NET signatures (incl. the 5-arg `GetDocumentation`), and of the
   COM interface vtable orders against the canonical oaidl/ocidl IDL.
 - **Patch chain round-trip: pristine `acda722d` + 0001 + 0002 + 0003 + 0004 + 0005
-  + 0006 reproduces the exact final tree (git tree-hash comparison).** The cumulative
+  + 0006 + 0007 reproduces the exact final tree (git tree-hash comparison).** The cumulative
   patch is verified the same way.
 
 Not verified in this sandbox (no Windows/.NET build environment): a real

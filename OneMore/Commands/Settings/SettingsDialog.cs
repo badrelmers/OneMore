@@ -7,6 +7,7 @@ namespace River.OneMoreAddIn.Settings
 	using Microsoft.Office.Core;
 	using System;
 	using System.Collections.Generic;
+	using System.Drawing;
 	using System.Linq;
 	using System.Threading.Tasks;
 	using System.Windows.Forms;
@@ -310,7 +311,26 @@ namespace River.OneMoreAddIn.Settings
 					// the discarded Task and the nav link highlights while the panel silently
 					// keeps showing the previous sheet, looking like a dead click
 					logger.WriteLine($"error opening settings sheet {index}", exc);
-					UI.MoreMessageBox.ShowError(this, exc.Message);
+
+					// clear the panel so the failure is visible as its own state, and say what
+					// happened on it, rather than leaving the previous sheet up under the new
+					// heading (or nothing at all, indistinguishable from a dead click)
+					contentPanel.SuspendLayout();
+					contentPanel.Controls.Clear();
+
+					var label = new UI.MoreLabel
+					{
+						Dock = DockStyle.Fill,
+						Text = string.Format(
+							Properties.Resources.SettingsDialog_sheetError,
+							exc.Message),
+						TextAlign = ContentAlignment.MiddleCenter
+					};
+
+					contentPanel.Controls.Add(label);
+					contentPanel.ResumeLayout();
+
+					headerLabel.Text = navLinks[index].Text as string ?? string.Empty;
 					return;
 				}
 

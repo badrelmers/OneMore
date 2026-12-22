@@ -3,6 +3,43 @@
 Format loosely based on Keep-a-Changelog; one entry per delivered patch.
 Base: upstream OneMore main `acda722d` (8.1.1+17, 2026-12-18).
 
+## [v8] — 2026-12-22
+### Fixed
+- **Hashtags ran despite "disabled by default" (A)**: my v3 gate dropped upstream's `!`
+  when it flipped the default, so `HashtagsEnabled` literally returned "is disabled" —
+  on a fresh config that is `true`, the service started, the tray launched, and the
+  Settings checkbox appeared unchecked (its default was also flipped). Restored the
+  negation with the intended default-off: `!Get("disabled", true)` in `HashtagStage`,
+  and the same `Get("disabled", true)` (now meaning "is disabled") in `HashtagDialog`
+  and the tray's `ScanningJob` (was `false`, which would have made the tray scan on
+  installs the add-in considers off). The sheet now writes an explicit `disabled`
+  value in both states — `Add("disabled", checked)` — because with a default of
+  disabled, removing the key on un-check would have silently re-disabled it.
+- **Colorize settings sheet showed nothing (B)**: two layers. First, the sheet's
+  constructor can throw on some machines (font enumeration through GDI+ and
+  `PrivateFontCollection`, locale-decimal rewriting, language PNGs); the dialog's
+  constructor-throw path popped an error box and returned, leaving the nav link
+  highlighted over the previous sheet — and the user's report was "nothing shows up",
+  the discarded-`Task` symptom my v6 catch already targeted but handled badly. Now the
+  panel is cleared and shows the error inline under the nav heading (new resx string
+  `SettingsDialog_sheetError`), and the sheet itself degrades gracefully: the
+  font-listing, locale-decimal rewrite, and language loading are each try/caught so
+  the sheet always opens.
+- **Search Index sheet froze for minutes on a 600 MB index (D)**: the sheet's
+  constructor read the catalog statistics synchronously on the UI thread — the size
+  figure is a `dbstat` scan of the whole file. The stats are now read on the thread
+  pool and the label fills in when they arrive ("..." meanwhile); the first read
+  waits for the sheet's new `Loaded` event (a sheet's handle is not created in its
+  constructor, so `BeginInvoke` there would throw), toggles coalesce behind
+  `refreshPending`, and a dialog closed mid-read is detected and dropped.
+- **Text size row missing (C)**: no code defect — the row, resx strings, boost
+  plumbing, and live update are all present in v5+. The reported symptom matches
+  running a DLL from before v5; the row will appear with this build. (Listed here so
+  the report is accounted for.)
+
+### Patch numbering
+- `0007-*.patch` applies **on top of 0006**; cumulative is pristine → v8.
+
 ## [v7] — 2026-12-22
 ### Fixed
 - **CS1674 ×2 in `IdentityPassTests.cs` (394, 426)**: two of my tests declared

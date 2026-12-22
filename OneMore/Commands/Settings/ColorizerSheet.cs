@@ -41,19 +41,36 @@ namespace River.OneMoreAddIn.Settings
 				});
 			}
 
-			familyBox.LoadFontFamilies();
-			family2Box.LoadFontFamilies();
-
-			if (AddIn.Locale.NumberFormat.NumberDecimalSeparator != ".")
+			// a font enumeration failure (a font file the GDI+ provider cannot read, a
+			// PrivateFontCollection that cannot be created) must not take the sheet down;
+			// the boxes degrade to empty and the user can still edit the hidden languages
+			try
 			{
-				for (int i = 0; i < sizeBox.Items.Count; i++)
-				{
-					var text = sizeBox.Items[i].ToString()
-						.Replace(".", AddIn.Locale.NumberFormat.NumberDecimalSeparator);
+				familyBox.LoadFontFamilies();
+				family2Box.LoadFontFamilies();
+			}
+			catch (Exception exc)
+			{
+				Logger.Current.WriteLine("colorizer sheet: fonts could not be listed", exc);
+			}
 
-					sizeBox.Items[i] = text;
-					size2Box.Items[i] = text;
+			try
+			{
+				if (AddIn.Locale.NumberFormat.NumberDecimalSeparator != ".")
+				{
+					for (int i = 0; i < sizeBox.Items.Count; i++)
+					{
+						var text = sizeBox.Items[i].ToString()
+							.Replace(".", AddIn.Locale.NumberFormat.NumberDecimalSeparator);
+
+						sizeBox.Items[i] = text;
+						size2Box.Items[i] = text;
+					}
 				}
+			}
+			catch (Exception exc)
+			{
+				Logger.Current.WriteLine("colorizer sheet: sizes could not be localized", exc);
 			}
 
 			var settings = provider.GetCollection(Name);
@@ -72,7 +89,16 @@ namespace River.OneMoreAddIn.Settings
 			size = settings.Get("size2", StyleBase.DefaultCodeSize);
 			size2Box.SelectedIndex = size2Box.Items.IndexOf(size.ToString());
 
-			LoadLanguages(settings.Get(HiddenKey, new XElement(HiddenKey)));
+			try
+			{
+				LoadLanguages(settings.Get(HiddenKey, new XElement(HiddenKey)));
+			}
+			catch (Exception exc)
+			{
+				// LoadLanguageNames already skips per-file failures; this covers the rest,
+				// such as the image list refusing a malformed png
+				Logger.Current.WriteLine("colorizer sheet: languages could not be listed", exc);
+			}
 		}
 
 

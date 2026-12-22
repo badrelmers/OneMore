@@ -70,11 +70,12 @@ namespace River.OneMoreAddIn.Commands
 		/// <summary>
 		/// Gets whether the user has left hashtag scanning enabled. This reads the setting
 		/// each time, so it reflects a change made while OneNote is running. New installs
-		/// start with hashtags off; a user who has never opened the hashtag sheet has no
-		/// "disabled" entry, which counts as off unless the setting has an explicit value.
+		/// start with hashtags off: the "disabled" key defaults to true, and the sheet
+		/// writes an explicit value either way, so a user who turns them on is not reset
+		/// by the default.
 		/// </summary>
 		public bool HashtagsEnabled =>
-			new SettingsProvider().GetCollection("HashtagSheet").Get("disabled", true);
+			!new SettingsProvider().GetCollection("HashtagSheet").Get("disabled", true);
 
 
 		/// <summary>

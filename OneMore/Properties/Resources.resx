@@ -7890,6 +7890,12 @@ Search engines will appear in the page context menu, right-click.</value>
     <value>OneMore Settings</value>
     <comment>dialog title</comment>
   </data>
+  <data name="SettingsDialog_sheetError" xml:space="preserve">
+    <value>This settings page could not be opened.
+
+{0}</value>
+    <comment>shown in the panel when a settings sheet fails to open; {0} is the error</comment>
+  </data>
   <data name="SettingsFilename" xml:space="preserve">
     <value>Settings.xml</value>
     <comment>!SKIP, filename</comment>

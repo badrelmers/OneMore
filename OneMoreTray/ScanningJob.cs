@@ -166,7 +166,9 @@ namespace OneMoreTray
 		private void Execute()
 		{
 			var settings = new SettingsProvider().GetCollection(nameof(HashtagSheet));
-			if (settings.Get("disabled", false))
+			// matches HashtagStage.HashtagsEnabled: "disabled" defaults to true, so the
+			// tray aborts the same installs the add-in considers off
+			if (settings.Get("disabled", true))
 			{
 				logger.WriteLine("hashtag scanning is disabled, aborting scheduler");
 				scheduler.ClearSchedule();

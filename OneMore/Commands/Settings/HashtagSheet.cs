@@ -46,6 +46,8 @@ namespace River.OneMoreAddIn.Settings
 
 			intervalBox.Value = settings.Get("interval", HashtagStage.DefaultPollingInterval);
 
+			// matches HashtagStage.HashtagsEnabled: "disabled" defaults to true so a new
+			// install starts with the service off
 			var disabled = settings.Get("disabled", true);
 			disabledBox.Checked = disabled;
 			scheduleLink.Enabled = !disabled;
@@ -150,10 +152,10 @@ namespace River.OneMoreAddIn.Settings
 				? settings.Add("notify", true) || save
 				: settings.Remove("notify") || save;
 
-			// does not require a restart; the pipeline reads this every cycle
-			save = disabledBox.Checked
-				? settings.Add("disabled", true) || save
-				: settings.Remove("disabled") || save;
+			// does not require a restart; the pipeline reads this every cycle. Written as an
+			// explicit value in both states because the default is disabled: removing the
+			// key would fall back to the default and turn the service off again
+			save = settings.Add("disabled", disabledBox.Checked) || save;
 
 			save = settings.Add("delay", (int)delayBox.Value) || save;
 
