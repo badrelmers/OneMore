@@ -3,6 +3,20 @@
 Format loosely based on Keep-a-Changelog; one entry per delivered patch.
 Base: upstream OneMore main `acda722d` (8.1.1+17, 2026-12-18).
 
+## [v8 rev2] — 2026-12-22
+### Fixed
+- **CS0103 in 0007 (my typo)**: I referenced the new `Loaded` event with lowercase
+  `loaded` in `IndexSheet`'s constructor — C# is case-sensitive, so 0007 did not
+  compile (`error CS0103: The name 'loaded' does not exist`). Fixed at both sites.
+- **"..." placeholder replaced**: while the index statistics are being read the sheet
+  now shows a real sentence, `Reading the index file, please wait...` (new resx string
+  `IndexSheet_statusReading`), instead of bare dots.
+- **Build markers added** to settle the "row not visible" question once: the log now
+  writes `Startup: win7-fixes build v8 rev2` right before `Startup: ready`, and the
+  Settings dialog title reads `OneMore Settings - win7-fixes v8 rev2`. A v7/v8 build
+  that shows no suffix and no such log line is not built from this source — compare
+  those two markers against what you run before reporting "feature missing".
+
 ## [v8] — 2026-12-22
 ### Fixed
 - **Hashtags ran despite "disabled by default" (A)**: my v3 gate dropped upstream's `!`

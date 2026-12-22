@@ -70,8 +70,8 @@ namespace River.OneMoreAddIn.Settings
 				// the catalog's statistics — which on a large index mean a full dbstat scan —
 				// are read on the thread pool once the sheet is on screen, so opening the
 				// sheet never freezes the settings dialog
-				statusLabel.Text = "...";
-				loaded += (s, e) => RefreshStatus();
+				statusLabel.Text = Resx.IndexSheet_statusReading;
+				Loaded += (s, e) => RefreshStatus();
 			}
 
 			UpdateControls();
@@ -105,7 +105,7 @@ namespace River.OneMoreAddIn.Settings
 			}
 
 			refreshPending = true;
-			statusLabel.Text = "...";
+			statusLabel.Text = Resx.IndexSheet_statusReading;
 
 			var all = allBox.Checked;
 

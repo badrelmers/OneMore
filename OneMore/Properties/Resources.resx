@@ -3409,6 +3409,10 @@ Yellow Background</value>
   <data name="IndexSheet_statusOf" xml:space="preserve">
     <value>{0:N0} of {1:N0} pages ({2:N0} paragraphs) are indexed, using {3:N1} MB</value>
   </data>
+  <data name="IndexSheet_statusReading" xml:space="preserve">
+    <value>Reading the index file, please wait...</value>
+    <comment>shown while the catalog statistics are being read</comment>
+  </data>
   <data name="IndexSheet_Title" xml:space="preserve">
     <value>Search Index</value>
   </data>

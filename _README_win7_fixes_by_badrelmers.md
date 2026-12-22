@@ -17,7 +17,7 @@ not newer Windows. Everything below is written with that target in mind.
 | `patches/0004-com-events-and-font-boost.patch` | **Incremental**: applies **on top of 0003**. Fixes the CS0104 `DISPPARAMS` ambiguity (sink rewritten onto `ComEventsHelper`); +3px font boost for all dialogs/sheets/message boxes. |
 | `patches/0005-settings-ui-and-compile-fixes.patch` | **Incremental**: applies **on top of 0004**. Fixes CS0234 (`Helpers.ApplicationFactory`), CS0104 (`TYPEATTR`/`FUNCDESC`), CS0019 (`IMPLTYPEFLAGS & 0x2`); font boost becomes the "Text size" setting (Default/+1..+6 px). |
 | `patches/0006-fix-test-fakehierarchy-cs1674.patch` | **Incremental**: applies **on top of 0005**. Fixes the CS1674 in the **test project** (`using` on `FakeHierarchy`, which is not disposable — modifiers dropped). |
-| `patches/0007-behavior-fixes.patch` | **Incremental**: applies **on top of 0006**. Fixes what v7 shipped wrong: hashtags truly off by default (dropped `!` restored everywhere incl. tray), Colorize sheet opens and shows errors inline instead of dead-clicking, Search Index sheet no longer freezes minutes on a large catalog (stats moved off the UI thread). |
+| `patches/0007-behavior-fixes.patch` | **Incremental**: applies **on top of 0006**. Fixes what v7 shipped wrong: hashtags truly off by default (dropped `!` restored everywhere incl. tray), Colorize sheet opens and shows errors inline instead of dead-clicking, Search Index sheet no longer freezes minutes on a large catalog (stats moved off the UI thread). **rev2 of this patch** also fixes the CS0103 my first cut shipped (`loaded` → `Loaded`), shows "Reading the index file, please wait..." instead of dots, and adds build markers (log line `Startup: win7-fixes build v8 rev2` plus a Settings title suffix `- win7-fixes v8 rev2`) so a stale DLL is recognizable at a glance. |
 | `patches/win7-fixes-cumulative.patch` | Everything in one patch (applies on **pristine** `acda722d`). |
 | `_README_win7_fixes_by_badrelmers.md` | This file (also at repo root when patched). |
 | `_CHANGELOG_win7_fixes_by_badrelmers.md` | Versioned change log (also at repo root when patched). |
@@ -292,6 +292,12 @@ DWM dark-mode attributes / uxtheme ordinals (already try/catch'd,
 
 ## Files changed (28 files + 45 restored PNGs + 2 docs)
 ```
+--- v8 rev2 (patch 0007, regenerated) ---
+OneMore/Commands/Settings/IndexSheet.cs          (CS0103: loaded → Loaded; statusReading)
+OneMore/Properties/Resources.resx                (D: IndexSheet_statusReading string)
+OneMore/Properties/Resources.Designer.cs         (D: its getter)
+OneMore/AddIn.cs                                  (build marker log line)
+OneMore/Commands/Settings/SettingsDialog.cs      (build marker title suffix)
 --- v8 (patch 0007) ---
 OneMore/Commands/Tagging/HashtagStage.cs        (A: `!` restored; default-off kept)
 OneMore/Commands/Settings/HashtagSheet.cs        (A: explicit disabled value both states)

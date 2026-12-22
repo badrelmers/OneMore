@@ -56,6 +56,10 @@ namespace River.OneMoreAddIn.Settings
 		{
 			InitializeComponent();
 
+			// build marker, visible proof of which dll this dialog came from; if the suffix
+			// is missing, the running build predates the win7-fixes v8 rev2 source
+			Text = Resx.SettingsDialog_Text + " - win7-fixes v8 rev2";
+
 			if (NeedsLocalizing())
 			{
 				Text = Resx.SettingsDialog_Text;

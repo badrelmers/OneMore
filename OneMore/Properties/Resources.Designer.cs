@@ -7698,6 +7698,15 @@ namespace River.OneMoreAddIn.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Reading the index file, please wait...
+        /// </summary>
+        internal static string IndexSheet_statusReading {
+            get {
+                return ResourceManager.GetString("IndexSheet_statusReading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Search Index.
         /// </summary>
         internal static string IndexSheet_Title {
