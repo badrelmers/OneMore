@@ -20,6 +20,9 @@ namespace River.OneMoreAddIn.Settings
 		// theme ids in the same order as the items in themeBox; null for the separator
 		private readonly List<string> themeIds;
 
+		// font boost factors in the same order as the items in fontBox
+		private List<float> fontBoosts;
+
 		private int lastThemeIndex;
 
 
@@ -42,6 +45,8 @@ namespace River.OneMoreAddIn.Settings
 					"langLabel=word_Language",
 					"keepLocaleBox",
 					"opacityLabel",
+					"fontLabel=GeneralSheet_fontLabel",
+					"fontBox",
 					"sequentialBox",
 					"checkUpdatesBox",
 					"advancedGroup=phrase_AdvancedOptions",
@@ -104,6 +109,23 @@ namespace River.OneMoreAddIn.Settings
 			opacityBar.Minimum = MoreForm.MinOpacityPercent;
 			opacityBar.Value = MoreForm.GetDialogOpacityPercent();
 			opacityValueLabel.Text = $"{opacityBar.Value}%";
+
+			// font boost factors in the same order as the items in fontBox
+			fontBoosts = new List<float>
+			{
+				1.0f,          // none
+				1.0909f,       // +1px
+				1.1818f,       // +2px
+				Scaling.DefaultFontBoost,   // +3px (default)
+				1.3636f,       // +4px
+				1.4545f,       // +5px
+				1.5455f        // +6px
+			};
+
+			var boost = settings.Get("fontBoost", Scaling.DefaultFontBoost);
+			var index = fontBoosts.FindIndex(b =>
+				Math.Abs(b - boost) < 0.001f);
+			fontBox.SelectedIndex = index >= 0 ? index : 3;
 
 			sequentialBox.Checked = settings.Get("nonseqMatching", false);
 			checkUpdatesBox.Checked = settings.Get("checkUpdates", false);
@@ -232,6 +254,17 @@ namespace River.OneMoreAddIn.Settings
 			else
 			{
 				save = settings.Add("dialogOpacity", opacityBar.Value) || save;
+			}
+
+			// does not require a restart; applies to dialogs opened hereafter. Saved with
+			// InvariantCulture so the decimal separator survives non-English locales; the
+			// Get below uses the same culture to parse it back
+			var newBoost = fontBoosts[fontBox.SelectedIndex];
+			if (settings.Add("fontBoost",
+				newBoost.ToString(System.Globalization.CultureInfo.InvariantCulture)))
+			{
+				Scaling.SetAccessibilityBoost(newBoost);
+				save = true;
 			}
 
 			// does not require a restart

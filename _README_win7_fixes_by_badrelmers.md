@@ -15,12 +15,13 @@ not newer Windows. Everything below is written with that target in mind.
 | `patches/0002-fix-cs9338.patch` | **Incremental**: applies **on top of 0001**. Fixes the CS9338 compile error. |
 | `patches/0003-event-driven-identity.patch` | **Incremental**: applies **on top of 0002**. Replaces all identity polling with OneNote's `OnHierarchyChange` event; hashtags default off; Colorize sheet fix. |
 | `patches/0004-com-events-and-font-boost.patch` | **Incremental**: applies **on top of 0003**. Fixes the CS0104 `DISPPARAMS` ambiguity (sink rewritten onto `ComEventsHelper`); +3px font boost for all dialogs/sheets/message boxes. |
+| `patches/0005-settings-ui-and-compile-fixes.patch` | **Incremental**: applies **on top of 0004**. Fixes CS0234 (`Helpers.ApplicationFactory`), CS0104 (`TYPEATTR`/`FUNCDESC`), CS0019 (`IMPLTYPEFLAGS & 0x2`); font boost becomes the "Text size" setting (Default/+1..+6 px). |
 | `patches/win7-fixes-cumulative.patch` | Everything in one patch (applies on **pristine** `acda722d`). |
 | `_README_win7_fixes_by_badrelmers.md` | This file (also at repo root when patched). |
 | `_CHANGELOG_win7_fixes_by_badrelmers.md` | Versioned change log (also at repo root when patched). |
 
 The patch chain is additive: each numbered patch applies on top of the
-previous one, so future patches will apply on top of `0004`, and so on.
+previous one, so future patches will apply on top of `0005`, and so on.
 
 ## How to apply
 
@@ -35,6 +36,7 @@ git apply patches/0001-win7-fixes-v2.patch
 git apply patches/0002-fix-cs9338.patch       # each later patch on top of the previous
 git apply patches/0003-event-driven-identity.patch
 git apply patches/0004-com-events-and-font-boost.patch
+git apply patches/0005-settings-ui-and-compile-fixes.patch
 # ... future patches continue the chain
 ```
 
@@ -202,6 +204,33 @@ labels. Not covered by design: the OneNote ribbon and the tray's system
 context menu (both native; the tray uses `ContextMenu`, which has no font
 property).
 
+### Fix 12 (v6 / patch 0005) — round of compile errors from 0003/0004
+Three distinct mistakes, all mine: (1) **CS0234** — `AddIn.cs` called
+`Helpers.ApplicationFactory.CreateApplication()`, but `ApplicationFactory`
+is in the root `River.OneMoreAddIn` namespace; the `Helpers` folder doesn't
+define that namespace. Fixed by calling it unqualified, exactly as
+`OneNote.cs` does. (2) **CS0104 ×2** — `TYPEATTR` and `FUNCDESC` are
+ambiguous between `System.Runtime.InteropServices` and `...ComTypes`, the
+same dual-namespace trap as v5's `DISPPARAMS`; both are now pinned with
+`using` aliases to the `ComTypes` shapes (the ones matching `ITypeInfo`'s
+methods). (3) **CS0019** — `GetImplTypeFlags` yields the `ComTypes`
+`IMPLTYPEFLAGS` **enum**, so `flags & 0x2` mixed enum and int; now compares
+against `IMPLTYPEFLAGS.IMPLTYPEFLAG_FSOURCE` (same value 0x2, typed).
+
+### Fix 13 (v6 / patch 0005) — font boost becomes the "Text size" setting
+The v5 fixed +3px factor is now user-configurable on the General settings
+sheet: "Text size" with options Default / +1 px / +2 px / +3 px (larger) /
++4 / +5 / +6 px, stored as `fontBoost` in the settings file.
+`Scaling.AccessibilityBoost` became a property that reads the setting once
+and caches it (clamped to 1.0–2.0, anything invalid falls back to +3px), and
+`Scaling.SetAccessibilityBoost` lets the settings dialog update the live
+value, so dialogs opened after OK follow the new size without restarting
+OneNote. The value is written with `InvariantCulture` so a comma-decimal
+locale can't corrupt it. The General sheet itself grows a row (label +
+dropdown, y=307; the Advanced group moved down to 365) and two resx
+strings were added (`GeneralSheet_fontLabel.Text`,
+`GeneralSheet_fontBox.Text`).
+
 ## Surveyed and found safe on Win7 (no fix needed)
 `GetDpiForWindow`/`GetSystemMetricsForDpi` (already guarded),
 DWM dark-mode attributes / uxtheme ordinals (already try/catch'd,
@@ -210,8 +239,15 @@ DWM dark-mode attributes / uxtheme ordinals (already try/catch'd,
 `System.Data.SQLite` (hashtags), UIAutomationClient, package versions
 (Bcl.AsyncInterfaces 9.0.9, System.* 4.x shims) — all Win7-era safe.
 
-## Files changed (17 files + 45 restored PNGs + 2 docs)
+## Files changed (20 files + 45 restored PNGs + 2 docs)
 ```
+--- v6 (patch 0005) ---
+OneMore/AddIn.cs                                  (CS0234: ApplicationFactory unqualified)
+OneMore/Services/Identity/HierarchyChangeService.cs (TYPEATTR/FUNCDESC aliases, enum flags)
+OneMore/UI/Scaling.cs                             (AccessibilityBoost → settings-driven property)
+OneMore/Commands/Settings/GeneralSheet.cs          (Text size row load/save)
+OneMore/Commands/Settings/GeneralSheet.Designer.cs  (fontLabel/fontBox row, advancedGroup moved)
+OneMore/Properties/Resources.resx                 (2 new strings)
 --- v5 (patch 0004) ---
 OneMore/Services/Identity/HierarchyChangeService.cs (rewritten sink: ComEventsHelper, no DISPPARAMS)
 OneMore/UI/Scaling.cs                            (AccessibilityBoost 1.2727 in GetAmbientFontScale)
@@ -265,7 +301,7 @@ OneMore/Properties/Emoji/*.png                   +45 files (restored from 7.1.0)
 - API audit of every ComTypes/COM call in `HierarchyChangeService` against the
   documented .NET signatures (incl. the 5-arg `GetDocumentation`), and of the
   COM interface vtable orders against the canonical oaidl/ocidl IDL.
-- **Patch chain round-trip: pristine `acda722d` + 0001 + 0002 + 0003 + 0004
+- **Patch chain round-trip: pristine `acda722d` + 0001 + 0002 + 0003 + 0004 + 0005
   reproduces the exact final tree (git tree-hash comparison).** The cumulative
   patch is verified the same way.
 

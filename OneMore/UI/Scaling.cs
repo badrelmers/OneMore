@@ -4,6 +4,7 @@
 
 namespace River.OneMoreAddIn.UI
 {
+	using River.OneMoreAddIn.Settings;
 	using System;
 	using System.Collections.Generic;
 	using System.Drawing;
@@ -308,8 +309,10 @@ namespace River.OneMoreAddIn.UI
 		/// <summary>
 		/// The font-size increase applied to every dialog and settings sheet on top of the
 		/// DPI factor, so text that ships at OneMore's small 8.25pt design size is readable.
-		/// 1.2727 enlarges 8.25pt to 10.5pt (a 3px increase at 96dpi) and 9pt to 11.45pt;
-		/// it composes multiplicatively with the DPI factor everywhere the ambient scale is
+		/// The value follows the "fontBoost" user setting (General sheet, "Text size"), read
+		/// from disk the first time it is needed and cached; the settings dialog updates the
+		/// cached value when the user changes it so dialogs opened afterwards follow.
+		/// It composes multiplicatively with the DPI factor everywhere the ambient scale is
 		/// used, so it cannot be applied twice by accident.
 		/// </summary>
 		/// <remarks>
@@ -318,7 +321,55 @@ namespace River.OneMoreAddIn.UI
 		/// own options or the registry), not anything a COM add-in can restyle. Everything
 		/// the add-in owns - dialogs, settings sheets, message boxes - is boosted here.
 		/// </remarks>
-		public const float AccessibilityBoost = 1.2727f;
+		public static float AccessibilityBoost => CachedBoost;
+
+
+		private static float? cachedBoost;
+
+
+		private static float CachedBoost
+		{
+			get
+			{
+				if (cachedBoost is null)
+				{
+					// mirrors MoreForm.GetDialogOpacityPercent: read the user's choice from
+					// the settings file; missing/invalid values fall back to the default
+					try
+					{
+						var boost = new SettingsProvider()
+							.GetCollection(nameof(GeneralSheet))
+							.Get("fontBoost", DefaultFontBoost);
+
+						cachedBoost = boost >= 1f && boost <= 2f ? boost : DefaultFontBoost;
+					}
+					catch
+					{
+						cachedBoost = DefaultFontBoost;
+					}
+				}
+
+				return cachedBoost.Value;
+			}
+		}
+
+
+		/// <summary>
+		/// Called by the settings dialog when the user changes the "Text size" option, so
+		/// dialogs opened hereafter use the new factor without restarting OneNote.
+		/// </summary>
+		/// <param name="boost">The new factor, e.g. 1.0 for none or 1.2727 for +3px</param>
+		public static void SetAccessibilityBoost(float boost)
+		{
+			cachedBoost = boost >= 1f && boost <= 2f ? boost : DefaultFontBoost;
+		}
+
+
+		/// <summary>
+		/// The default font boost: 1.2727 enlarges the 8.25pt design font to 10.5pt (a 3px
+		/// increase at 96dpi) and 9pt to 11.45pt.
+		/// </summary>
+		public const float DefaultFontBoost = 1.2727f;
 
 
 		/// <summary>

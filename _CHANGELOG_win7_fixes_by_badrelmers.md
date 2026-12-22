@@ -3,6 +3,33 @@
 Format loosely based on Keep-a-Changelog; one entry per delivered patch.
 Base: upstream OneMore main `acda722d` (8.1.1+17, 2026-12-18).
 
+## [v6] — 2026-12-22
+### Fixed
+- **CS0234 in `AddIn.cs`**: my v4 event code called `Helpers.ApplicationFactory…`,
+  but `ApplicationFactory` lives in the root `River.OneMoreAddIn` namespace (the
+  `Helpers` folder does not define that namespace). Now called unqualified, exactly
+  as `OneNote.cs` does.
+- **CS0104 ×2 in `HierarchyChangeService.cs`**: `TYPEATTR`/`FUNCDESC` are ambiguous
+  between `System.Runtime.InteropServices` and `...ComTypes` (same trap as v5's
+  `DISPPARAMS`). Pinned with `using TYPEATTR = System.Runtime.InteropServices.ComTypes.TYPEATTR;`
+  (and `FUNCDESC`, `IMPLTYPEFLAGS`) aliases at the top of the file.
+- **CS0019 in `HierarchyChangeService.cs`**: `GetImplTypeFlags` yields the
+  `ComTypes.IMPLTYPEFLAGS` enum, so `flags & 0x2` is enum-±-int (illegal). Now
+  `flags & IMPLTYPEFLAGS.IMPLTYPEFLAG_FSOURCE` — same value, typed correctly.
+
+### Changed
+- **Font boost is now a user setting** ("Text size", General settings sheet):
+  options Default / +1..+6 px (Default = +3 px). Stored as `fontBoost` in the
+  GeneralSheet collection; `Scaling.AccessibilityBoost` is now a property that reads
+  the setting once and caches it, and `Scaling.SetAccessibilityBoost` lets the
+  settings dialog update the live value so dialogs opened afterwards follow without
+  restarting OneNote. Saved with `InvariantCulture` so decimal separators survive
+  non-English locales.
+
+### Patch numbering
+- `0005-settings-ui-and-compile-fixes.patch` applies **on top of 0004**.
+- Cumulative `win7-fixes-cumulative.patch` = pristine → v6 in one patch.
+
 ## [v5] — 2026-12-21
 ### Fixed
 - **CS0104 compile errors** in `HierarchyChangeService.cs`: `DISPPARAMS` is ambiguous

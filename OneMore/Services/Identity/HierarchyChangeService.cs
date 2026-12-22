@@ -11,6 +11,14 @@ namespace River.OneMoreAddIn.Identity
 	using System.Threading;
 	using System.Threading.Tasks;
 
+	// these structs live in both System.Runtime.InteropServices and its .ComTypes
+	// sub-namespace on .NET Framework, which makes the bare names ambiguous (CS0104); pin
+	// the ComTypes shapes (the ones matching ITypeInfo's methods) once here
+	using TYPEATTR = System.Runtime.InteropServices.ComTypes.TYPEATTR;
+	using FUNCDESC = System.Runtime.InteropServices.ComTypes.FUNCDESC;
+	// the enum GetImplTypeFlags yields; pinned for the same deterministic reason
+	using IMPLTYPEFLAGS = System.Runtime.InteropServices.ComTypes.IMPLTYPEFLAGS;
+
 	/// <summary>
 	/// Subscribes to OneNote's OnHierarchyChange event and brings the identity catalog up to
 	/// date only when OneNote itself says the hierarchy changed, instead of polling it on a
@@ -255,9 +263,11 @@ namespace River.OneMoreAddIn.Identity
 						for (short i = 0; i < attr.cImplTypes; i++)
 						{
 							// IMPLTYPEFLAG_FSOURCE (0x2): the interface the coclass raises its
-							// events on; usually also the default source, and the one to advise
+							// events on; usually also the default source, and the one to advise;
+							// GetImplTypeFlags yields the ComTypes IMPLTYPEFLAGS enum, so test
+							// against the enum value, not a raw int
 							typeInfo.GetImplTypeFlags(i, out var flags);
-							if ((flags & 0x2) == 0)
+							if ((flags & IMPLTYPEFLAGS.IMPLTYPEFLAG_FSOURCE) == 0)
 							{
 								continue;
 							}

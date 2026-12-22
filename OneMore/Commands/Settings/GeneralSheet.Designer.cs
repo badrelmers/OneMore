@@ -45,6 +45,8 @@ namespace River.OneMoreAddIn.Settings
 			this.opacityLabel = new River.OneMoreAddIn.UI.MoreLabel();
 			this.opacityBar = new River.OneMoreAddIn.UI.MoreSlider();
 			this.opacityValueLabel = new River.OneMoreAddIn.UI.MoreLabel();
+			this.fontLabel = new River.OneMoreAddIn.UI.MoreLabel();
+			this.fontBox = new River.OneMoreAddIn.UI.MoreComboBox();
 			this.layoutPanel.SuspendLayout();
 			this.advancedGroup.SuspendLayout();
 			((System.ComponentModel.ISupportInitialize)(this.opacityBar)).BeginInit();
@@ -77,6 +79,8 @@ namespace River.OneMoreAddIn.Settings
 			this.layoutPanel.Controls.Add(this.opacityValueLabel);
 			this.layoutPanel.Controls.Add(this.opacityBar);
 			this.layoutPanel.Controls.Add(this.opacityLabel);
+			this.layoutPanel.Controls.Add(this.fontBox);
+			this.layoutPanel.Controls.Add(this.fontLabel);
 			this.layoutPanel.Dock = System.Windows.Forms.DockStyle.Fill;
 			this.layoutPanel.Location = new System.Drawing.Point(13, 74);
 			this.layoutPanel.Margin = new System.Windows.Forms.Padding(0);
@@ -137,7 +141,7 @@ namespace River.OneMoreAddIn.Settings
 			this.advancedGroup.Controls.Add(this.experimentalBox);
 			this.advancedGroup.Controls.Add(this.verboseBox);
 			this.advancedGroup.ForeColor = System.Drawing.SystemColors.ControlText;
-			this.advancedGroup.Location = new System.Drawing.Point(7, 330);
+			this.advancedGroup.Location = new System.Drawing.Point(7, 365);
 			this.advancedGroup.Name = "advancedGroup";
 			this.advancedGroup.Padding = new System.Windows.Forms.Padding(15, 10, 10, 10);
 			this.advancedGroup.ShowOnlyTopEdge = true;
@@ -288,6 +292,37 @@ namespace River.OneMoreAddIn.Settings
 			this.opacityValueLabel.Text = "100%";
 			this.opacityValueLabel.ThemedBack = null;
 			this.opacityValueLabel.ThemedFore = null;
+			//
+			// fontLabel
+			//
+			this.fontLabel.AutoSize = true;
+			this.fontLabel.ForeColor = System.Drawing.SystemColors.ControlText;
+			this.fontLabel.Location = new System.Drawing.Point(21, 310);
+			this.fontLabel.Name = "fontLabel";
+			this.fontLabel.Size = new System.Drawing.Size(62, 20);
+			this.fontLabel.TabIndex = 10;
+			this.fontLabel.Text = "Text size";
+			this.fontLabel.ThemedBack = null;
+			this.fontLabel.ThemedFore = null;
+			//
+			// fontBox
+			//
+			this.fontBox.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+			this.fontBox.FormattingEnabled = true;
+			this.fontBox.Items.AddRange(new object[] {
+            "Default",
+            "+1 px",
+            "+2 px",
+            "+3 px (larger)",
+            "+4 px",
+            "+5 px",
+            "+6 px"});
+			this.fontBox.Location = new System.Drawing.Point(186, 307);
+			this.fontBox.Name = "fontBox";
+			this.fontBox.Size = new System.Drawing.Size(300, 27);
+			this.fontBox.TabIndex = 11;
+			this.fontBox.ThemedBack = null;
+			this.fontBox.ThemedFore = null;
 			// 
 			// GeneralSheet
 			// 
@@ -326,5 +361,7 @@ namespace River.OneMoreAddIn.Settings
 		private UI.MoreLabel opacityLabel;
 		private UI.MoreSlider opacityBar;
 		private UI.MoreLabel opacityValueLabel;
+		private UI.MoreLabel fontLabel;
+		private UI.MoreComboBox fontBox;
 	}
 }

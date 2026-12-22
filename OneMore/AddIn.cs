@@ -394,7 +394,7 @@ namespace River.OneMoreAddIn
 				StartupStep("hierarchy change service", () =>
 				{
 					hierarchyService = new Identity.HierarchyChangeService(
-						() => Helpers.ApplicationFactory.CreateApplication(),
+						() => ApplicationFactory.CreateApplication(),
 						OnHierarchyChanged);
 
 					hierarchyService.Start();

@@ -2673,6 +2673,20 @@ Cells</value>
     <value>Keep workstation locale when Language differs from it</value>
     <comment>checkbox</comment>
   </data>
+  <data name="GeneralSheet_fontLabel.Text" xml:space="preserve">
+    <value>Text size</value>
+    <comment>label</comment>
+  </data>
+  <data name="GeneralSheet_fontBox.Text" xml:space="preserve">
+    <value>Default
++1 px
++2 px
++3 px (larger)
++4 px
++5 px
++6 px</value>
+    <comment>combobox items</comment>
+  </data>
   <data name="GeneralSheet_opacityLabel.Text" xml:space="preserve">
     <value>Dialog opacity</value>
     <comment>label</comment>
