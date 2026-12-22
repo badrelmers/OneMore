@@ -391,7 +391,9 @@ namespace River.OneMoreAddIn.Tests.Identity
 			connection.Open();
 			using var provider = new PageIdentityProvider(connection);
 
-			using var source = new FakeHierarchy().Notebook("{nb}", "Notes", FakeHierarchy.Book(
+			// FakeHierarchy owns only dictionaries, nothing to dispose; the real
+			// OneNoteHierarchySource is what carries IAsyncDisposable in production
+			var source = new FakeHierarchy().Notebook("{nb}", "Notes", FakeHierarchy.Book(
 				FakeHierarchy.Section("{s}", "Inbox", FakeHierarchy.Page("{p}", "A"))));
 
 			var snapshot = await new IdentityPass(provider, source).Run(CancellationToken.None);
@@ -423,7 +425,7 @@ namespace River.OneMoreAddIn.Tests.Identity
 			connection.Open();
 			using var provider = new PageIdentityProvider(connection);
 
-			using var source = new FakeHierarchy().Notebook("{nb}", "Notes", FakeHierarchy.Book(
+			var source = new FakeHierarchy().Notebook("{nb}", "Notes", FakeHierarchy.Book(
 				FakeHierarchy.Section("{s}", "Inbox", FakeHierarchy.Page("{p}", "A"))));
 
 			var snapshot = await new IdentityPass(provider, source).Run(CancellationToken.None);

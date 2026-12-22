@@ -16,12 +16,13 @@ not newer Windows. Everything below is written with that target in mind.
 | `patches/0003-event-driven-identity.patch` | **Incremental**: applies **on top of 0002**. Replaces all identity polling with OneNote's `OnHierarchyChange` event; hashtags default off; Colorize sheet fix. |
 | `patches/0004-com-events-and-font-boost.patch` | **Incremental**: applies **on top of 0003**. Fixes the CS0104 `DISPPARAMS` ambiguity (sink rewritten onto `ComEventsHelper`); +3px font boost for all dialogs/sheets/message boxes. |
 | `patches/0005-settings-ui-and-compile-fixes.patch` | **Incremental**: applies **on top of 0004**. Fixes CS0234 (`Helpers.ApplicationFactory`), CS0104 (`TYPEATTR`/`FUNCDESC`), CS0019 (`IMPLTYPEFLAGS & 0x2`); font boost becomes the "Text size" setting (Default/+1..+6 px). |
+| `patches/0006-fix-test-fakehierarchy-cs1674.patch` | **Incremental**: applies **on top of 0005**. Fixes the CS1674 in the **test project** (`using` on `FakeHierarchy`, which is not disposable — modifiers dropped). |
 | `patches/win7-fixes-cumulative.patch` | Everything in one patch (applies on **pristine** `acda722d`). |
 | `_README_win7_fixes_by_badrelmers.md` | This file (also at repo root when patched). |
 | `_CHANGELOG_win7_fixes_by_badrelmers.md` | Versioned change log (also at repo root when patched). |
 
 The patch chain is additive: each numbered patch applies on top of the
-previous one, so future patches will apply on top of `0005`, and so on.
+previous one, so future patches will apply on top of `0006`, and so on.
 
 ## How to apply
 
@@ -37,6 +38,7 @@ git apply patches/0002-fix-cs9338.patch       # each later patch on top of the p
 git apply patches/0003-event-driven-identity.patch
 git apply patches/0004-com-events-and-font-boost.patch
 git apply patches/0005-settings-ui-and-compile-fixes.patch
+git apply patches/0006-fix-test-fakehierarchy-cs1674.patch
 # ... future patches continue the chain
 ```
 
@@ -231,6 +233,18 @@ dropdown, y=307; the Advanced group moved down to 365) and two resx
 strings were added (`GeneralSheet_fontLabel.Text`,
 `GeneralSheet_fontBox.Text`).
 
+### Fix 14 (v7 / patch 0006) — CS1674 in the test project
+Two of the tests added in v3 declared `using var source = new FakeHierarchy()…`,
+but `FakeHierarchy` implements only `IHierarchySource` and holds nothing
+disposable (two dictionaries and a counter). The `using` modifiers were
+dropped; the surrounding `SQLiteConnection`/`PageIdentityProvider` `using`s
+are real disposables and remain. Disposal is not part of the source contract:
+the production `OneNoteHierarchySource` separately implements
+`IAsyncDisposable` because it owns a live `OneNote`, and its callers `await
+using` it directly. Only the test declarations were wrong. (This fix only
+affects building/running `OneMoreTests`; the add-in itself already compiled —
+`River.OneMoreAddIn.dll` built in the same log.)
+
 ## Surveyed and found safe on Win7 (no fix needed)
 `GetDpiForWindow`/`GetSystemMetricsForDpi` (already guarded),
 DWM dark-mode attributes / uxtheme ordinals (already try/catch'd,
@@ -239,8 +253,10 @@ DWM dark-mode attributes / uxtheme ordinals (already try/catch'd,
 `System.Data.SQLite` (hashtags), UIAutomationClient, package versions
 (Bcl.AsyncInterfaces 9.0.9, System.* 4.x shims) — all Win7-era safe.
 
-## Files changed (20 files + 45 restored PNGs + 2 docs)
+## Files changed (21 files + 45 restored PNGs + 2 docs)
 ```
+--- v7 (patch 0006) ---
+OneMoreTests/Identity/IdentityPassTests.cs   (drop bogus `using` on FakeHierarchy)
 --- v6 (patch 0005) ---
 OneMore/AddIn.cs                                  (CS0234: ApplicationFactory unqualified)
 OneMore/Services/Identity/HierarchyChangeService.cs (TYPEATTR/FUNCDESC aliases, enum flags)
@@ -302,7 +318,7 @@ OneMore/Properties/Emoji/*.png                   +45 files (restored from 7.1.0)
   documented .NET signatures (incl. the 5-arg `GetDocumentation`), and of the
   COM interface vtable orders against the canonical oaidl/ocidl IDL.
 - **Patch chain round-trip: pristine `acda722d` + 0001 + 0002 + 0003 + 0004 + 0005
-  reproduces the exact final tree (git tree-hash comparison).** The cumulative
+  + 0006 reproduces the exact final tree (git tree-hash comparison).** The cumulative
   patch is verified the same way.
 
 Not verified in this sandbox (no Windows/.NET build environment): a real

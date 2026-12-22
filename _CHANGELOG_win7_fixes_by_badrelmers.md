@@ -3,6 +3,21 @@
 Format loosely based on Keep-a-Changelog; one entry per delivered patch.
 Base: upstream OneMore main `acda722d` (8.1.1+17, 2026-12-18).
 
+## [v7] — 2026-12-22
+### Fixed
+- **CS1674 ×2 in `IdentityPassTests.cs` (394, 426)**: two of my tests declared
+  `using var source = new FakeHierarchy()…`, but `FakeHierarchy` holds only
+  dictionaries — nothing to dispose — so it doesn't implement `IDisposable`.
+  The `IHierarchySource` contract has no `Dispose` either; disposal belongs to the
+  concrete production source (`OneNoteHierarchySource` owns a live `OneNote` and
+  implements `IAsyncDisposable`, `await using`'d by its callers). The bogus `using`
+  modifiers were dropped; the `SQLiteConnection`/`PageIdentityProvider` `using`s
+  around them are real and stay.
+
+### Patch numbering
+- `0006-fix-test-fakehierarchy-cs1674.patch` applies **on top of 0005**.
+- Cumulative `win7-fixes-cumulative.patch` = pristine → v7 in one patch.
+
 ## [v6] — 2026-12-22
 ### Fixed
 - **CS0234 in `AddIn.cs`**: my v4 event code called `Helpers.ApplicationFactory…`,
