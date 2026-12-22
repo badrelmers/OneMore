@@ -164,7 +164,17 @@ namespace River.OneMoreAddIn.UI
 			var files = System.IO.Directory.GetFiles(path, "*.otf");
 			foreach (var file in files)
 			{
-				other.AddFontFile(file);
+				try
+				{
+					other.AddFontFile(file);
+				}
+				catch
+				{
+					// a font file the GDI+ provider cannot read (a stub, a bad install, a
+					// format it rejects) must not cost the whole list; the file is logged
+					// by the caller that catches enumeration failures, so just skip it
+					Logger.Current.WriteLine($"font enumeration skipped unreadable file {file}");
+				}
 			}
 
 			if (other.Families.Length > 0)
@@ -187,6 +197,8 @@ namespace River.OneMoreAddIn.UI
 
 				families = families.OrderBy(f => f.Name).ToList();
 			}
+
+			other.Dispose();
 
 			foreach (var family in families)
 			{

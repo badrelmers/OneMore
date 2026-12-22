@@ -18,12 +18,13 @@ not newer Windows. Everything below is written with that target in mind.
 | `patches/0005-settings-ui-and-compile-fixes.patch` | **Incremental**: applies **on top of 0004**. Fixes CS0234 (`Helpers.ApplicationFactory`), CS0104 (`TYPEATTR`/`FUNCDESC`), CS0019 (`IMPLTYPEFLAGS & 0x2`); font boost becomes the "Text size" setting (Default/+1..+6 px). |
 | `patches/0006-fix-test-fakehierarchy-cs1674.patch` | **Incremental**: applies **on top of 0005**. Fixes the CS1674 in the **test project** (`using` on `FakeHierarchy`, which is not disposable — modifiers dropped). |
 | `patches/0007-behavior-fixes.patch` | **Incremental**: applies **on top of 0006**. Fixes what v7 shipped wrong: hashtags truly off by default (dropped `!` restored everywhere incl. tray), Colorize sheet opens and shows errors inline instead of dead-clicking, Search Index sheet no longer freezes minutes on a large catalog (stats moved off the UI thread). **rev2 of this patch** also fixes the CS0103 my first cut shipped (`loaded` → `Loaded`), shows "Reading the index file, please wait..." instead of dots, and adds build markers (log line `Startup: win7-fixes build v8 rev2` plus a Settings title suffix `- win7-fixes v8 rev2`) so a stale DLL is recognizable at a glance. |
+| `patches/0008-favorites-and-events-fixes.patch` | **Incremental**: applies **on top of 0007**. v9: favorites XML auto-import restored (one startup pass, no polling — the lost trigger, not the migration code, was the bug); OnHierarchyChange fallback to the version-stable `IOneNoteEvents` values when the typelib walk finds nothing, plus step-by-step discovery logging; Colorize font dropdown survives unreadable font files; Colorize sheet null-safe when the font list is empty. Build marker is now `v9`. |
 | `patches/win7-fixes-cumulative.patch` | Everything in one patch (applies on **pristine** `acda722d`). |
 | `_README_win7_fixes_by_badrelmers.md` | This file (also at repo root when patched). |
 | `_CHANGELOG_win7_fixes_by_badrelmers.md` | Versioned change log (also at repo root when patched). |
 
 The patch chain is additive: each numbered patch applies on top of the
-previous one, so future patches will apply on top of `0007`, and so on.
+previous one, so future patches will apply on top of `0008`, and so on.
 
 ## How to apply
 
@@ -292,6 +293,12 @@ DWM dark-mode attributes / uxtheme ordinals (already try/catch'd,
 
 ## Files changed (28 files + 45 restored PNGs + 2 docs)
 ```
+--- v9 (patch 0008) ---
+OneMore/AddIn.cs                                  (one startup pass; build marker v9)
+OneMore/Services/Identity/HierarchyChangeService.cs (known-IID fallback; discovery logging)
+OneMore/UI/FontComboBox.cs                        (skip unreadable font files; dispose collection)
+OneMore/Commands/Settings/ColorizerSheet.cs       (null-safe family lookup)
+OneMore/Commands/Settings/SettingsDialog.cs       (build marker v9)
 --- v8 rev2 (patch 0007, regenerated) ---
 OneMore/Commands/Settings/IndexSheet.cs          (CS0103: loaded → Loaded; statusReading)
 OneMore/Properties/Resources.resx                (D: IndexSheet_statusReading string)

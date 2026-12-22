@@ -61,6 +61,18 @@ namespace River.OneMoreAddIn.Identity
 		private bool disposed;
 
 
+		// The events dispinterface of OneNote's Application coclass, from the Microsoft-signed
+		// interop assembly: IOneNoteEvents, {E2E1511D-502D-4BD0-8B3A-8A89A05CDCAE}, with
+		// OnNavigate at dispid 1 and OnHierarchyChange at dispid 2; the same values shipped
+		// by OneNote 2010 through 2016. Used as the fallback when the type-library walk
+		// below cannot read them from the machine's own registration (OneNote installs have
+		// been observed with a stale 1.0 subkey under the typelib's HKCR registration).
+		private static readonly Guid KnownEventsIid =
+			new("E2E1511D-502D-4BD0-8B3A-8A89A05CDCAE");
+
+		private const int KnownHierarchyDispid = 2;
+
+
 		/// <summary>
 		/// Initialize a new service.
 		/// </summary>
@@ -94,9 +106,14 @@ namespace River.OneMoreAddIn.Identity
 					if (!FindEventInterface(
 						application, out var dispid, out var iid, out var paramCount))
 					{
+						// the type library could not be read (logged inside); fall back to the
+						// documented, version-stable values so a broken registration does not
+						// silently cost the live healing this service exists to provide
 						logger.WriteLine(
-							"hierarchy service could not find OnHierarchyChange in OneNote's type info");
-						return false;
+							"hierarchy service: type-library walk found nothing, using the known event interface");
+						iid = KnownEventsIid;
+						dispid = KnownHierarchyDispid;
+						paramCount = 0;
 					}
 
 					if (paramCount < 0 || paramCount > 2)
@@ -140,8 +157,6 @@ namespace River.OneMoreAddIn.Identity
 				}
 			}
 		}
-
-
 		/// <summary>
 		/// Unadvises the sink and cancels any pending debounced work; safe to call repeatedly.
 		/// </summary>
@@ -244,12 +259,18 @@ namespace River.OneMoreAddIn.Identity
 				var provider = application as IProvideClassInfo;
 				if (provider is null)
 				{
+					// the object would not give its coclass info; Start falls back to the
+					// known event interface
+					logger.WriteLine(
+						"hierarchy service: OneNote object has no IProvideClassInfo");
 					return false;
 				}
 
 				provider.GetClassInfo(out var classInfo);
 				if (classInfo is null)
 				{
+					logger.WriteLine(
+						"hierarchy service: OneNote object returned no coclass type info");
 					return false;
 				}
 
@@ -285,6 +306,15 @@ namespace River.OneMoreAddIn.Identity
 							{
 								return true;
 							}
+
+							logger.WriteLine(
+								$"hierarchy service: source interface {iid} has no OnHierarchyChange");
+						}
+
+						if (attr.cImplTypes > 0)
+						{
+							logger.WriteLine(
+								"hierarchy service: no source interface offered OnHierarchyChange");
 						}
 					}
 					finally
@@ -297,9 +327,11 @@ namespace River.OneMoreAddIn.Identity
 					Marshal.ReleaseComObject(typeInfo);
 				}
 			}
-			// any failure here means no subscription; Start logs and carries on
-			catch
+			// any failure here means the walk could not read this machine's type library;
+			// Start falls back to the known event interface
+			catch (Exception exc)
 			{
+				logger.WriteLine("hierarchy service: type-library walk failed", exc);
 				return false;
 			}
 

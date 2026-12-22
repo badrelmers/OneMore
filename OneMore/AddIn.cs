@@ -389,8 +389,8 @@ namespace River.OneMoreAddIn
 				});
 
 				// identity and healing, driven by OneNote's own OnHierarchyChange event instead
-				// of a timer: no startup pass, no polling; the catalog is brought up to date
-				// only when OneNote reports that the hierarchy actually changed
+				// of a timer; the catalog is brought up to date only when OneNote reports that
+				// the hierarchy actually changed
 				StartupStep("hierarchy change service", () =>
 				{
 					hierarchyService = new Identity.HierarchyChangeService(
@@ -398,6 +398,16 @@ namespace River.OneMoreAddIn
 						OnHierarchyChanged);
 
 					hierarchyService.Start();
+				});
+
+				// one startup pass, not polling: this is what constructs the favorites catalog,
+				// which is where the old favorites XML file is imported into the database, and
+				// heals favorites/layouts/reading-list against the notebooks as they are at
+				// startup. After it, only OnHierarchyChange runs passes. It runs on the thread
+				// pool so a large hierarchy never delays OneNote's own startup
+				StartupStep("startup identity pass", () =>
+				{
+					Task.Run(async () => await OnHierarchyChanged());
 				});
 
 				// settings and update check
@@ -410,7 +420,7 @@ namespace River.OneMoreAddIn
 
 				// marks this as the badrelmers win7-fixes build; a mismatch here is the
 				// fastest way to tell a stale dll from a fresh one when comparing reports
-				logger.WriteLine("Startup: win7-fixes build v8 rev2");
+				logger.WriteLine("Startup: win7-fixes build v9");
 
 				logger.WriteLine($"Startup: ready");
 			});

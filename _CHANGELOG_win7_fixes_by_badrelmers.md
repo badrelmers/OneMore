@@ -3,6 +3,37 @@
 Format loosely based on Keep-a-Changelog; one entry per delivered patch.
 Base: upstream OneMore main `acda722d` (8.1.1+17, 2026-12-18).
 
+## [v9] — 2026-12-22
+### Fixed
+- **Favorites no longer auto-imported from the old XML file**: the migration itself
+  (`MigrateFavoritesFile` in `FavoritesProvider`) was never touched — what was lost
+  was its *trigger*. Upstream's pipeline ran the healing stage on its first cycle,
+  which constructs `FavoritesProvider`, which runs the XML→DB import once when the
+  table is empty; my event-driven build only ran healing from `OnHierarchyChange`,
+  and that event never subscribed on this machine (see the next item), so the trigger
+  never fired. Restored as **one startup pass** — after the ribbon is up, the add-in
+  runs a single identity pass + healing on the thread pool (no timer, no polling;
+  the event still drives everything after that). This one pass also constructs the
+  layouts, pinned-notes, and page-identity catalogs, whose upgrade paths had lost
+  the same startup trigger.
+- **`hierarchy service could not find OnHierarchyChange`**: the event IS supported by
+  OneNote 2016 — it lives on the `IOneNoteEvents` dispinterface
+  (`{E2E1511D-502D-4BD0-8B3A-8A89A05CDCAE}`, `OnHierarchyChange` dispid 2, the same
+  values OneNote 2010–2016 ship, read from the Microsoft-signed interop assembly).
+  My typelib walk failed to find it on this machine, so the service now falls back to
+  those known values when the walk yields nothing; the walk itself now logs each step
+  (no `IProvideClassInfo`, no coclass info, no source interface, walk exception), so
+  the next log pinpoints which step failed if the fallback ever matters.
+- **Colorize font dropdown empty + crash on click**: `FontComboBox.LoadFontFamilies`
+  called `PrivateFontCollection.AddFontFile` on every `*.otf` in the Windows Fonts
+  folder and one of them threw `FileNotFoundException`, killing the whole list (the
+  dropdown rendered empty) and crashing the sheet on focus (the ctor try/catch is
+  not on the `OnGotFocus` re-entry path). An unreadable font file is now logged and
+  skipped, so the list fills with every readable font.
+- **"Value cannot be null" when reopening the Colorize sheet**: with the font boxes
+  empty, `familyBox.Items.IndexOf(null)` threw `ArgumentNullException`. Both family
+  lookups are now null-safe (unmatched still yields -1, no selection, no throw).
+
 ## [v8 rev2] — 2026-12-22
 ### Fixed
 - **CS0103 in 0007 (my typo)**: I referenced the new `Loaded` event with lowercase

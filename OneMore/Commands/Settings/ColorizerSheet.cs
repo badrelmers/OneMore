@@ -77,14 +77,21 @@ namespace River.OneMoreAddIn.Settings
 
 			applyBox.Checked = settings.Get("apply", false);
 
+			// IndexOf(null) throws ArgumentNullException when the font boxes are empty (font
+			// enumeration failed or was skipped); an unmatched item returns -1, which simply
+			// leaves nothing selected, so guard only against null
 			var family = settings.Get("family", StyleBase.DefaultCodeFamily);
-			familyBox.SelectedIndex = familyBox.Items.IndexOf(family);
+			familyBox.SelectedIndex = family is null
+				? -1
+				: familyBox.Items.IndexOf(family);
 
 			var size = settings.Get("size", StyleBase.DefaultCodeSize);
 			sizeBox.SelectedIndex = sizeBox.Items.IndexOf(size.ToString());
 
 			family = settings.Get("family2", StyleBase.DefaultCodeFamily);
-			family2Box.SelectedIndex = family2Box.Items.IndexOf(family);
+			family2Box.SelectedIndex = family is null
+				? -1
+				: family2Box.Items.IndexOf(family);
 
 			size = settings.Get("size2", StyleBase.DefaultCodeSize);
 			size2Box.SelectedIndex = size2Box.Items.IndexOf(size.ToString());
