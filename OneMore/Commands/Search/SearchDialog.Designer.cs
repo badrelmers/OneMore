@@ -55,6 +55,7 @@
 			this.ocrBox = new River.OneMoreAddIn.UI.MoreCheckBox();
 			this.emojiBox = new River.OneMoreAddIn.UI.MoreCheckBox();
 			this.sortBox = new River.OneMoreAddIn.UI.MoreCheckBox();
+			this.indexOnlyBox = new River.OneMoreAddIn.UI.MoreCheckBox();
 			this.dateSelector = new River.OneMoreAddIn.UI.MoreComboBox();
 			this.dateTimePicker = new River.OneMoreAddIn.UI.MoreDateTimePicker();
 			this.regBox = new River.OneMoreAddIn.UI.MoreCheckBox();
@@ -391,6 +392,7 @@
 			this.optionsPanel.BottomBorderColor = System.Drawing.SystemColors.ActiveBorder;
 			this.optionsPanel.BottomBorderSize = 0;
 			this.optionsPanel.Controls.Add(this.sortBox);
+			this.optionsPanel.Controls.Add(this.indexOnlyBox);
 			this.optionsPanel.Controls.Add(this.emojiBox);
 			this.optionsPanel.Controls.Add(this.ocrBox);
 			this.optionsPanel.Controls.Add(this.includeTocBox);
@@ -432,6 +434,22 @@
 			this.sortBox.ThemedFore = null;
 			this.sortBox.UseVisualStyleBackColor = false;
 			this.sortBox.CheckedChanged += new System.EventHandler(this.ToggleSortBox);
+			//
+			// indexOnlyBox
+			//
+			this.indexOnlyBox.AutoSize = true;
+			this.indexOnlyBox.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(231)))), ((int)(((byte)(231)))), ((int)(((byte)(231)))));
+			this.indexOnlyBox.Cursor = System.Windows.Forms.Cursors.Hand;
+			this.indexOnlyBox.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))));
+			this.indexOnlyBox.Location = new System.Drawing.Point(306, 44);
+			this.indexOnlyBox.Name = "indexOnlyBox";
+			this.indexOnlyBox.StylizeImage = false;
+			this.indexOnlyBox.TabIndex = 12;
+			this.indexOnlyBox.Text = "Search index only (fast)";
+			this.indexOnlyBox.ThemedBack = null;
+			this.indexOnlyBox.ThemedFore = null;
+			this.indexOnlyBox.UseVisualStyleBackColor = true;
+			this.indexOnlyBox.CheckedChanged += new System.EventHandler(this.ToggleIndexOnly);
 			//
 			// includeTocBox
 			//
@@ -716,6 +734,7 @@
 		private UI.MoreCheckBox ocrBox;
 		private UI.MoreCheckBox emojiBox;
 		private UI.MoreCheckBox sortBox;
+		private UI.MoreCheckBox indexOnlyBox;
 		private System.Windows.Forms.ToolTip tooltip;
 	}
 }

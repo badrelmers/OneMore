@@ -1,5 +1,5 @@
 //************************************************************************************************
-// Copyright © 2026 Steven M Cohn. All rights reserved.
+// Copyright © 2026 Steven M. Cohn. All rights reserved.
 //************************************************************************************************
 
 namespace River.OneMoreAddIn.Settings
@@ -26,7 +26,11 @@ namespace River.OneMoreAddIn.Settings
 			this.disableNavigationBox = new River.OneMoreAddIn.UI.MoreCheckBox();
 			this.disableIndexBox = new River.OneMoreAddIn.UI.MoreCheckBox();
 			this.disableBackupBox = new River.OneMoreAddIn.UI.MoreCheckBox();
+			this.separator = new River.OneMoreAddIn.UI.MorePanel();
+			this.allBox = new River.OneMoreAddIn.UI.MoreCheckBox();
+			this.selectLink = new River.OneMoreAddIn.UI.MoreLinkLabel();
 			this.rebuildButton = new River.OneMoreAddIn.UI.MoreButton();
+			this.deleteLink = new River.OneMoreAddIn.UI.MoreLinkLabel();
 			this.statusLabel = new River.OneMoreAddIn.UI.MoreLabel();
 			this.SuspendLayout();
 			//
@@ -37,7 +41,7 @@ namespace River.OneMoreAddIn.Settings
 			this.introBox.ForeColor = System.Drawing.SystemColors.ControlText;
 			this.introBox.Location = new System.Drawing.Point(13, 8);
 			this.introBox.Name = "introBox";
-			this.introBox.Padding = new System.Windows.Forms.Padding(0, 0, 0, 24);
+			this.introBox.Padding = new System.Drawing.Padding(0, 0, 0, 24);
 			this.introBox.Size = new System.Drawing.Size(772, 66);
 			this.introBox.TabIndex = 0;
 			this.introBox.Text = "All periodic background work, in one place. Everything is off by default in this build"
@@ -142,37 +146,110 @@ namespace River.OneMoreAddIn.Settings
 			this.disableBackupBox.ThemedFore = null;
 			this.disableBackupBox.UseVisualStyleBackColor = true;
 			//
+			// separator
+			//
+			// a line between the switches and the index tools, so the two groups read apart.
+			// Absolute like the controls around it: docking it would stack it under the
+			// intro box instead of leaving it where the index tools begin
+			this.separator.BottomBorderColor = System.Drawing.SystemColors.ActiveBorder;
+			this.separator.BottomBorderSize = 1;
+			this.separator.Location = new System.Drawing.Point(21, 290);
+			this.separator.Name = "separator";
+			this.separator.Size = new System.Drawing.Size(756, 2);
+			this.separator.TabIndex = 7;
+			this.separator.ThemedBack = null;
+			this.separator.ThemedFore = null;
+			this.separator.TopBorderColor = System.Drawing.SystemColors.ActiveBorder;
+			this.separator.TopBorderSize = 0;
+			//
+			// allBox
+			//
+			this.allBox.BackColor = System.Drawing.SystemColors.ControlLightLight;
+			this.allBox.Cursor = System.Windows.Forms.Cursors.Hand;
+			this.allBox.ForeColor = System.Drawing.SystemColors.ControlText;
+			this.allBox.Location = new System.Drawing.Point(21, 306);
+			this.allBox.Margin = new System.Windows.Forms.Padding(0, 8, 0, 0);
+			this.allBox.Name = "allBox";
+			this.allBox.AutoSize = true;
+			this.allBox.StylizeImage = false;
+			this.allBox.TabIndex = 8;
+			this.allBox.Text = "Index all notebooks (uncheck to choose notebooks below)";
+			this.allBox.ThemedBack = null;
+			this.allBox.ThemedFore = null;
+			this.allBox.UseVisualStyleBackColor = true;
+			this.allBox.CheckedChanged += new System.EventHandler(this.ToggleAllNotebooks);
+			//
+			// selectLink
+			//
+			this.selectLink.ActiveLinkColor = System.Drawing.Color.MediumOrchid;
+			this.selectLink.AutoSize = true;
+			this.selectLink.Cursor = System.Windows.Forms.Cursors.Hand;
+			this.selectLink.HoverColor = System.Drawing.Color.Orchid;
+			this.selectLink.LinkColor = System.Drawing.Color.MediumOrchid;
+			this.selectLink.Location = new System.Drawing.Point(61, 338);
+			this.selectLink.Name = "selectLink";
+			this.selectLink.NavMode = false;
+			this.selectLink.Selected = false;
+			this.selectLink.StrictColors = false;
+			this.selectLink.TabStop = true;
+			this.selectLink.ThemedBack = null;
+			this.selectLink.ThemedFore = null;
+			this.selectLink.VisitedLinkColor = System.Drawing.Color.MediumOrchid;
+			this.selectLink.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.SelectNotebooks);
+			//
 			// rebuildButton
 			//
 			this.rebuildButton.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(240)))), ((int)(((byte)(240)))), ((int)(((byte)(240)))));
 			this.rebuildButton.Cursor = System.Windows.Forms.Cursors.Hand;
 			this.rebuildButton.ForeColor = System.Drawing.SystemColors.ControlText;
-			this.rebuildButton.Location = new System.Drawing.Point(21, 300);
+			this.rebuildButton.Location = new System.Drawing.Point(21, 370);
 			this.rebuildButton.Name = "rebuildButton";
 			this.rebuildButton.Size = new System.Drawing.Size(230, 32);
-			this.rebuildButton.TabIndex = 7;
+			this.rebuildButton.TabIndex = 10;
 			this.rebuildButton.Text = "Rebuild search index now";
 			this.rebuildButton.ThemedBack = null;
 			this.rebuildButton.ThemedFore = null;
 			this.rebuildButton.UseVisualStyleBackColor = true;
 			this.rebuildButton.Click += new System.EventHandler(this.RebuildIndex);
 			//
+			// deleteLink
+			//
+			this.deleteLink.ActiveLinkColor = System.Drawing.Color.MediumOrchid;
+			this.deleteLink.AutoSize = true;
+			this.deleteLink.Cursor = System.Windows.Forms.Cursors.Hand;
+			this.deleteLink.HoverColor = System.Drawing.Color.Orchid;
+			this.deleteLink.LinkColor = System.Drawing.Color.MediumOrchid;
+			this.deleteLink.Location = new System.Drawing.Point(270, 376);
+			this.deleteLink.Name = "deleteLink";
+			this.deleteLink.NavMode = false;
+			this.deleteLink.Selected = false;
+			this.deleteLink.StrictColors = false;
+			this.deleteLink.TabStop = true;
+			this.deleteLink.Text = "Delete the index";
+			this.deleteLink.ThemedBack = null;
+			this.deleteLink.ThemedFore = null;
+			this.deleteLink.VisitedLinkColor = System.Drawing.Color.MediumOrchid;
+			this.deleteLink.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.DeleteIndex);
+			//
 			// statusLabel
 			//
 			this.statusLabel.AutoSize = true;
 			this.statusLabel.ForeColor = System.Drawing.SystemColors.ControlText;
-			this.statusLabel.Location = new System.Drawing.Point(24, 342);
+			this.statusLabel.Location = new System.Drawing.Point(24, 414);
 			this.statusLabel.Name = "statusLabel";
 			this.statusLabel.Size = new System.Drawing.Size(0, 20);
-			this.statusLabel.TabIndex = 8;
+			this.statusLabel.TabIndex = 11;
 			this.statusLabel.Text = "";
-			this.statusLabel.Visible = false;
 			//
 			// BadrSheet
 			//
 			this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.None;
 			this.Controls.Add(this.statusLabel);
+			this.Controls.Add(this.deleteLink);
 			this.Controls.Add(this.rebuildButton);
+			this.Controls.Add(this.selectLink);
+			this.Controls.Add(this.allBox);
+			this.Controls.Add(this.separator);
 			this.Controls.Add(this.disableBackupBox);
 			this.Controls.Add(this.disableIndexBox);
 			this.Controls.Add(this.disableNavigationBox);
@@ -195,7 +272,11 @@ namespace River.OneMoreAddIn.Settings
 		internal UI.MoreCheckBox disableNavigationBox;
 		internal UI.MoreCheckBox disableIndexBox;
 		internal UI.MoreCheckBox disableBackupBox;
+		internal UI.MorePanel separator;
+		internal UI.MoreCheckBox allBox;
+		internal UI.MoreLinkLabel selectLink;
 		internal UI.MoreButton rebuildButton;
+		internal UI.MoreLinkLabel deleteLink;
 		internal UI.MoreLabel statusLabel;
 	}
 }

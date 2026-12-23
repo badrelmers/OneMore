@@ -36,6 +36,10 @@ namespace River.OneMoreAddIn.Commands
 		private XElement queries;
 		private Regex lastFinder;
 
+		// whether an index file exists, asked once when the dialog opens; the background
+		// service does not have to be on for the file to be searched
+		private bool hasSearchIndex;
+
 		// pages visited by navigating to hits, traversed by the back/forward buttons
 		private readonly List<(string pageId, string objectId)> history = new();
 		private int historyIndex = -1;
@@ -77,6 +81,7 @@ namespace River.OneMoreAddIn.Commands
 				Localize(new string[]
 				{
 					"introLabel",
+					"indexOnlyBox",
 					"findLabel=word_Find",
 					"indexButton=word_Index",
 					"moveButton=word_Move",
@@ -106,6 +111,7 @@ namespace River.OneMoreAddIn.Commands
 				(ocrBox, Resx.SearchDialog_ocrBox_Text),
 				(emojiBox, Resx.SearchDialog_emojiBox_Text),
 				(sortBox, Resx.SearchDialog_sortBox_Text),
+				(indexOnlyBox, Resx.SearchDialog_indexOnlyBox_Text),
 				(nextButton, Resx.SearchDialog_nextButton_Text),
 				(prevButton, Resx.SearchDialog_prevButton_Text),
 				(backButton, Resx.SearchDialog_backButton_Text),
@@ -125,6 +131,7 @@ namespace River.OneMoreAddIn.Commands
 			tooltip.SetToolTip(ocrBox, $"{Resx.SearchDialog_ocrBox_Text} (Ctrl+I)");
 			tooltip.SetToolTip(emojiBox, $"{Resx.SearchDialog_emojiBox_Text} (Ctrl+E)");
 			tooltip.SetToolTip(sortBox, $"{Resx.SearchDialog_sortBox_Text} (Ctrl+M)");
+			tooltip.SetToolTip(indexOnlyBox, Resx.SearchDialog_indexOnlyTip);
 
 			this.homePageId = homePageId;
 
@@ -149,9 +156,26 @@ namespace River.OneMoreAddIn.Commands
 			pageGroupScopeIndex = hasPageGroup ? sectionScopeIndex + 1 : -1;
 			pageScopeIndex = scopeBox.Items.Count - 1;
 
-			// with full text indexing the wider scope is cheap, so default to this notebooks
-			scopeBox.SelectedIndex = IndexConsumer.IsEnabled() ? notebookScopeIndex : pageScopeIndex;
+			// with the text index the wider scope is cheap, so default to this notebook; without
+			// one the live scan of a notebook is slow, so default to this page. What counts is
+			// whether an index file exists, not whether the background service is on: a file
+			// built once by a deliberate rebuild is searched just the same.
+			hasSearchIndex = IndexProvider.IsAvailable && IndexProvider.CatalogExists();
+			scopeBox.SelectedIndex = hasSearchIndex ? notebookScopeIndex : pageScopeIndex;
 			LoadState();
+
+			// the index-only option follows the file too: checked when there is an index to
+			// search, unchecked and unavailable when there is not. The remembered choice is
+			// applied by LoadState, and wins over the default only when a file exists.
+			indexOnlyBox.Checked = hasSearchIndex && indexOnlyBox.Checked;
+			indexOnlyBox.Enabled = hasSearchIndex;
+
+			// say up front which of the two ways of searching is on
+			if (indexOnlyBox.Checked)
+			{
+				introLabel.Text = Resx.SearchDialog_introIndexOnly_Text;
+				FitIntroLabel();
+			}
 
 			// after toggling any option, return focus to the search phrase box
 			matchBox.CheckedChanged += FocusFindBox;
@@ -160,6 +184,7 @@ namespace River.OneMoreAddIn.Commands
 			ocrBox.CheckedChanged += FocusFindBox;
 			emojiBox.CheckedChanged += FocusFindBox;
 			sortBox.CheckedChanged += FocusFindBox;
+			indexOnlyBox.CheckedChanged += FocusFindBox;
 
 			dateSelector.SelectedIndex = 0;
 			dateTimePicker.MaxDate = DateTime.Today.AddDays(1);
@@ -191,6 +216,8 @@ namespace River.OneMoreAddIn.Commands
 			regBox.Checked = settings.Get("regex", false);
 			includeTocBox.Checked = settings.Get("toc", false);
 			ocrBox.Checked = settings.Get("ocr", false);
+			// on by default: the index answers instantly and a live scan is the slow fallback
+			indexOnlyBox.Checked = settings.Get("indexOnly", true);
 
 			var scope = settings.Get("scope", string.Empty);
 			var index = scope switch
@@ -257,6 +284,7 @@ namespace River.OneMoreAddIn.Commands
 			settings.Add("regex", regBox.Checked);
 			settings.Add("toc", includeTocBox.Checked);
 			settings.Add("ocr", ocrBox.Checked);
+			settings.Add("indexOnly", indexOnlyBox.Checked);
 			if (scope is not null)
 			{
 				settings.Add("scope", scope);
@@ -417,9 +445,11 @@ namespace River.OneMoreAddIn.Commands
 			base.OnLoad(e);
 
 			// The date controls are anchored to the right edge, so narrowing the dialog slides
-			// them left over the toggle buttons. Keep the dialog wide enough that they never touch.
+			// them left over the toggle buttons and the index-only check box. Keep the dialog
+			// wide enough that they never touch.
 			var gap = sortBox.Margin.Right + dateSelector.Margin.Left;
-			var panelWidth = sortBox.Right + gap + (optionsPanel.ClientSize.Width - dateSelector.Left);
+			var widest = Math.Max(sortBox.Right, indexOnlyBox.Right);
+			var panelWidth = widest + gap + (optionsPanel.ClientSize.Width - dateSelector.Left);
 			var minimumWidth = panelWidth + Width - optionsPanel.ClientSize.Width;
 			if (minimumWidth > MinimumSize.Width)
 			{
@@ -524,6 +554,7 @@ namespace River.OneMoreAddIn.Commands
 				case Keys.Control | Keys.I: box = ocrBox; break;
 				case Keys.Control | Keys.E: box = emojiBox; break;
 				case Keys.Control | Keys.M: box = sortBox; break;
+				case Keys.Control | Keys.F: box = indexOnlyBox; break;
 			}
 
 			if (box is not null && box.Enabled && box.Visible)
@@ -568,6 +599,19 @@ namespace River.OneMoreAddIn.Commands
 		}
 
 
+		// the fast option and the live scan are the two ways to search; changing between them
+		// only matters for the next search, so there is nothing else to update here
+		private void ToggleIndexOnly(object sender, EventArgs e)
+		{
+			// a hint of what the choice means, in the line the search status is shown in
+			introLabel.Text = indexOnlyBox.Checked
+				? Resx.SearchDialog_introIndexOnly_Text
+				: Resx.SearchDialog_introLabel_Text;
+
+			FitIntroLabel();
+		}
+
+
 		private void ToggleEmojiBox(object sender, EventArgs e)
 		{
 			// emoji mode is a live scan of emojis only, so the text options do not apply
@@ -576,10 +620,13 @@ namespace River.OneMoreAddIn.Commands
 			regBox.Enabled = enabled;
 			includeTocBox.Enabled = enabled;
 			ocrBox.Enabled = enabled;
+			indexOnlyBox.Enabled = enabled && hasSearchIndex;
 
-			introLabel.Text = enabled
-				? Resx.SearchDialog_introLabel_Text
-				: Resx.SearchDialog_introEmoji_Text;
+			introLabel.Text = emojiBox.Checked
+				? Resx.SearchDialog_introEmoji_Text
+				: indexOnlyBox.Checked
+					? Resx.SearchDialog_introIndexOnly_Text
+					: Resx.SearchDialog_introLabel_Text;
 
 			FitIntroLabel();
 			ChangedText(sender, e);
@@ -700,16 +747,63 @@ namespace River.OneMoreAddIn.Commands
 				// It does not hold the paragraphs of a generated table of contents, and a single
 				// page is always read.
 				// Emoji searches never use the index; every page is read and scanned.
-				if (!emojis && !options.IncludeToc &&
-					(notebookFilter is not null || scopeBox.SelectedIndex != pageScopeIndex))
+				// Index-only (the "fast" option) asks the file and does not read what it cannot
+				// answer; unchecked means the file is not used at all, a pure live search.
+				var wantIndex = !emojis && !options.IncludeToc &&
+					indexOnlyBox.Checked &&
+					(notebookFilter is not null || scopeBox.SelectedIndex != pageScopeIndex);
+
+				if (wantIndex)
 				{
-					pageLabel.Text = Resx.SearchDialog_indexChecking;
-					engine.Indexed = await IndexedHits.Load(
-							builder, queryText, finder, source.Token, options.IncludeOcr);
+					if (IndexProvider.IsAvailable && IndexProvider.CatalogExists())
+					{
+						// what the user sees while the file answers: the page list first, then
+						// how far the paragraphs have been read, refreshed from the pool thread;
+						// always true, so the load runs to its end or until the token cancels
+						bool OnIndexStatus(IndexLoadStatus s)
+						{
+							if (IsDisposed) return true;
+							BeginInvoke(new Action(() =>
+							{
+								if (s.Ready && s.Tested == 0)
+								{
+									pageLabel.Text = string.Format(
+										Resx.SearchDialog_indexReady, s.Pages);
+								}
+								else
+								{
+									pageLabel.Text = string.Format(
+										Resx.SearchDialog_indexProgress,
+										s.Tested, s.Matched, s.Seconds);
+								}
+							}));
+							return true;
+						}
+
+						pageLabel.Text = Resx.SearchDialog_indexChecking;
+						engine.Indexed = await IndexedHits.Load(
+							builder, queryText, finder, source.Token, options.IncludeOcr,
+							indexOnly: true, onStatus: OnIndexStatus);
+					}
+					else
+					{
+						// asked for the index only and there is no index: say so, say what to do,
+						// and do not read the notebooks behind the user's back
+						lastFinder = null;
+						RestoreControls();
+						ShowNoResultsCard(
+							Resx.SearchDialog_noIndexTitle,
+							Resx.SearchDialog_noIndexNotes);
+						return;
+					}
 				}
 
+				// a search that reads notebooks reads the current page too; an index-only
+				// search does not, so its hits come from the file alone
 				await using var one = new OneNote();
-				engine.LivePageID = one.CurrentPageId;
+				engine.LivePageID = engine.Indexed is not null && engine.Indexed.IndexOnly
+					? null
+					: one.CurrentPageId;
 
 				if (notebookFilter is not null)
 				{
@@ -770,9 +864,16 @@ namespace River.OneMoreAddIn.Commands
 
 				if (engine.Indexed is not null)
 				{
-					summary = string.Format(
-						Resx.SearchDialog_indexSummary,
-						engine.IndexedPageCount, engine.ReadPageCount, returned);
+					// an index-only search leaves what the file cannot answer unread; the number
+					// is said plainly so the user knows what was not searched
+					summary = engine.SkippedPageCount > 0
+						? string.Format(
+							Resx.SearchDialog_indexOnlySummary,
+							engine.IndexedPageCount, engine.ReadPageCount,
+							returned, engine.SkippedPageCount)
+						: string.Format(
+							Resx.SearchDialog_indexSummary,
+							engine.IndexedPageCount, engine.ReadPageCount, returned);
 
 					logger.WriteLine(summary);
 				}
@@ -830,7 +931,14 @@ namespace River.OneMoreAddIn.Commands
 
 		private void ShowNoResultsCard()
 		{
-			errorControl = new SearchErrorControl("No results found", lastFinder.ToString())
+			ShowNoResultsCard("No results found", lastFinder?.ToString());
+		}
+
+
+		// also the card for a search that cannot run as asked, such as index-only with no index
+		private void ShowNoResultsCard(string title, string notes)
+		{
+			errorControl = new SearchErrorControl(title, notes)
 			{
 				Width = resultsView.Width - 20,
 				Location = new Point(resultsView.Left + 10, resultsView.Top + 10),

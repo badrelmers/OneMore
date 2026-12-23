@@ -3,6 +3,37 @@
 Format loosely based on Keep-a-Changelog; one entry per delivered patch.
 Base: upstream OneMore main `acda722d` (8.1.1+17, 2026-12-18).
 
+## [v13] — 2026-12-23
+### Changed
+- Search no longer depends on the search index *service*. Before, the index file was only
+  consulted when the background indexing service was enabled and its first database read had
+  finished; the gate was `IndexConsumer.IsEnabled()` inside `IndexedHits.Load`. Now the only
+  question is whether an index file exists on the disk — an index built once (by the service
+  or by a manual rebuild) is searched whenever it is there, service on or off.
+- The Search dialog has a new checkbox, **"Search index only (fast)"**, on by default (Ctrl+F).
+  Checked: the search reads *only* the index file — notebooks are not scanned live at all;
+  pages changed or added since the last index are not searched, and the result summary says
+  how many pages were skipped for that reason. Unchecked: a pure live search — the index file
+  is not used at all. When there is no index file to search, the dialog shows a card that
+  says so and what to do (build it from Settings → _badr, or uncheck to search live) instead
+  of silently falling back to a slow scan.
+- While the index answers, the status line shows progress: how many pages the index holds,
+  then how many paragraphs have been checked, how many matched, and the elapsed seconds —
+  so it is always visible that something is happening during a long full-file scan.
+- Emoji and table-of-contents searches (which never use the index) disable the checkbox, and
+  the current-page exception (the live page was always read even when indexed) no longer
+  applies to index-only searches: nothing is read from OneNote.
+
+### _badr sheet
+- A separator line between the service switches and the search index tools.
+- "Rebuild search index now" gains notebook scope, as the Search index sheet has: an
+  "Index all notebooks" checkbox plus a "Select the notebooks to index" link opening the
+  same picker; the rebuild covers what is chosen.
+- New "Delete the index" link: empties the index file, gives its disk space back (VACUUM),
+  keeps the notebook choices; asks first and reports how many pages were removed.
+- The sheet now shows the index status line (pages / paragraphs / MB, read in the
+  background so the dialog never freezes), refreshed after a rebuild or a delete.
+
 ## [v12 r1] — 2026-12-23
 ### Fixed
 - CS0234 compile error in the new _badr sheet: it imported

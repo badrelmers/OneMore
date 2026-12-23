@@ -103,6 +103,14 @@ namespace River.OneMoreAddIn.Commands
 		public int ReadPageCount { get; private set; }
 
 
+		/// <summary>
+		/// Gets how many pages were skipped because the index did not know them and the search
+		/// was asked to use the index only. Such a page may hold matches; the index is a snapshot
+		/// and is not told of a change until it is next indexed.
+		/// </summary>
+		public int SkippedPageCount { get; private set; }
+
+
 		public async Task SearchNotebook(OneNote one, Regex finder)
 		{
 			var notebook = await one.GetNotebook(OneNote.Scope.Pages);
@@ -341,6 +349,16 @@ namespace River.OneMoreAddIn.Commands
 							SearchTitleEngine.ParseModified(pageElement), indexedHits);
 					}
 
+					continue;
+				}
+
+				// An index-only search does not read what the index cannot answer: the answer of
+				// the file is the whole answer. Such a page may hold matches that a live search
+				// would find; the count of them is reported so nothing is silently lost.
+				if (Indexed is not null && Indexed.IndexOnly && pageId != LivePageID)
+				{
+					onPageSearching(pageElement.Attribute("name")?.Value ?? string.Empty);
+					SkippedPageCount++;
 					continue;
 				}
 

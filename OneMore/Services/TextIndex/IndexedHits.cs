@@ -7,10 +7,34 @@ namespace River.OneMoreAddIn.TextIndex
 	using River.OneMoreAddIn.Commands;
 	using System;
 	using System.Collections.Generic;
+	using System.Diagnostics;
 	using System.Text.RegularExpressions;
 	using System.Threading;
 	using System.Threading.Tasks;
 	using System.Web;
+
+
+	/// <summary>
+	/// Where a load of the text index has got to, so the user can follow it while it runs.
+	/// </summary>
+	internal sealed class IndexLoadStatus
+	{
+		/// <summary>Gets whether the list of indexed pages has been read and the paragraphs
+		/// are being tested.</summary>
+		public bool Ready { get; set; }
+
+		/// <summary>Gets how many pages the index holds.</summary>
+		public int Pages { get; set; }
+
+		/// <summary>Gets how many paragraphs have been tested so far.</summary>
+		public long Tested { get; set; }
+
+		/// <summary>Gets how many paragraphs matched so far.</summary>
+		public long Matched { get; set; }
+
+		/// <summary>Gets how many seconds the load has taken so far.</summary>
+		public double Seconds { get; set; }
+	}
 
 
 	/// <summary>
@@ -51,29 +75,39 @@ namespace River.OneMoreAddIn.TextIndex
 
 
 		/// <summary>
-		/// Asks the index for a search, if indexing is turned on and there is an index.
+		/// Asks the index for a search, if there is one. The background indexing service does not
+		/// have to be on: an index built once, by the service or by a deliberate rebuild, can be
+		/// searched whenever its file is on the disk.
 		/// </summary>
 		/// <param name="builder">Translates the query for the index</param>
 		/// <param name="query">The text the user entered</param>
 		/// <param name="finder">The expression that tests each paragraph, from the same builder</param>
 		/// <param name="token">Cancels the search</param>
 		/// <param name="includeOcr">True to include the text recognized in images</param>
-		/// <returns>The answer, or null if the index cannot be used and every page must be read</returns>
+		/// <param name="indexOnly">True to accept the answer as the whole answer, without reading
+		/// pages the index does not know; the caller decides what a page the index cannot answer
+		/// is worth</param>
+		/// <param name="onStatus">Optional. Called now and then with how far the load has got,
+		/// so the user can be told what is happening while a large index is read</param>
+		/// <returns>The answer, or null if there is no index to ask and every page must be read</returns>
 		public static Task<IndexedHits> Load(
 			TextMatchBuilder builder, string query, Regex finder, CancellationToken token,
-			bool includeOcr = false)
+			bool includeOcr = false, bool indexOnly = false,
+			Func<IndexLoadStatus, bool> onStatus = null)
 		{
 			return Task.Run(() =>
 			{
 				try
 				{
-					if (!IndexConsumer.IsEnabled() || !IndexProvider.CatalogExists())
+					// the file, not the service: an index that exists can be searched
+					if (!IndexProvider.IsAvailable || !IndexProvider.CatalogExists())
 					{
 						return null;
 					}
 
 					using var provider = new IndexProvider();
-					return Load(provider, builder.BuildIndexQuery(query), finder, token, includeOcr);
+					return Load(
+						provider, builder.BuildIndexQuery(query), finder, token, includeOcr, indexOnly, onStatus);
 				}
 				catch (OperationCanceledException)
 				{
@@ -107,15 +141,15 @@ namespace River.OneMoreAddIn.TextIndex
 
 
 		/// <summary>
-		/// Asks the index for a prefilter built by the caller from an FTS5 expression, if indexing
-		/// is turned on and there is an index. Unlike the query-text overload, nothing is parsed
-		/// so the caller can look up a literal phrase or word list.
+		/// Asks the index for a prefilter built by the caller from an FTS5 expression, if there is
+		/// one. Unlike the query-text overload, nothing is parsed so the caller can look up a
+		/// literal phrase or word list. The background indexing service does not have to be on.
 		/// </summary>
 		/// <param name="match">An FTS5 expression that finds a superset of the paragraphs that
 		/// match</param>
 		/// <param name="test">Tests the raw text of each paragraph the index returns</param>
 		/// <param name="token">Cancels the search</param>
-		/// <returns>The answer, or null if the index cannot be used and every page must be read</returns>
+		/// <returns>The answer, or null if there is no index to ask and every page must be read</returns>
 		public static Task<IndexedHits> Load(
 			string match, Func<string, bool> test, CancellationToken token)
 		{
@@ -123,7 +157,8 @@ namespace River.OneMoreAddIn.TextIndex
 			{
 				try
 				{
-					if (match is null || !IndexConsumer.IsEnabled() || !IndexProvider.CatalogExists())
+					// the file, not the service: an index that exists can be searched
+					if (match is null || !IndexProvider.IsAvailable || !IndexProvider.CatalogExists())
 					{
 						return null;
 					}
@@ -146,25 +181,44 @@ namespace River.OneMoreAddIn.TextIndex
 
 		internal static IndexedHits Load(
 			IndexProvider provider, string match, Func<string, bool> test, CancellationToken token,
-			bool includeOcr = false)
+			bool includeOcr = false, bool indexOnly = false,
+			Func<IndexLoadStatus, bool> onStatus = null)
 		{
-			var result = new IndexedHits();
+			var result = new IndexedHits { IndexOnly = indexOnly };
 
-			var keys = new Dictionary<long, string>();
 			foreach (var stamp in provider.ReadStamps())
 			{
 				result.pages[stamp.Value.PageID] = (stamp.Key, stamp.Value.Modified);
-				keys[stamp.Key] = stamp.Value.PageID;
 			}
+
+			// a full scan, as for a regular expression or a query of only short terms, has no
+			// match expression to look up; every paragraph is a candidate and is tested
+			var clock = Stopwatch.StartNew();
+			var status = new IndexLoadStatus
+			{
+				Ready = true,
+				Pages = result.pages.Count
+			};
+
+			// the first report says the page list is ready and how many pages there are; later
+			// ones say how far the paragraphs have been read, at most about twice a second so
+			// that reporting itself stays cheap
+			Report();
+			var nextReport = clock.Elapsed.Add(TimeSpan.FromMilliseconds(500));
 
 			foreach (var paragraph in provider.Query(match, includeOcr))
 			{
 				token.ThrowIfCancellationRequested();
 
+				status.Tested++;
+
 				if (!test(paragraph.Text))
 				{
+					ContinueReporting();
 					continue;
 				}
+
+				status.Matched++;
 
 				if (!result.hits.TryGetValue(paragraph.PageKey, out var list))
 				{
@@ -184,10 +238,41 @@ namespace River.OneMoreAddIn.TextIndex
 				});
 
 				result.Paragraphs++;
+				ContinueReporting();
 			}
 
+			status.Seconds = clock.Elapsed.TotalSeconds;
+			Report();
 			return result;
+
+
+			void ContinueReporting()
+			{
+				if (clock.Elapsed >= nextReport)
+				{
+					status.Seconds = clock.Elapsed.TotalSeconds;
+					Report();
+					nextReport = clock.Elapsed.Add(TimeSpan.FromMilliseconds(500));
+				}
+			}
+
+			// the caller may return false to say the load should stop; it surfaces as the same
+			// cancellation the token would raise, so the search unwinds one way
+			void Report()
+			{
+				if (onStatus is not null && !onStatus(status))
+				{
+					throw new OperationCanceledException(token);
+				}
+			}
 		}
+
+
+		/// <summary>
+		/// Gets whether this answer was asked for as the whole answer, so that a page it cannot
+		/// answer is skipped rather than read from OneNote.
+		/// </summary>
+		public bool IndexOnly { get; private set; }
 
 
 		/// <summary>

@@ -7705,12 +7705,44 @@ Modified before</value>
     <value>[image] {0}</value>
     <comment>a search result found in the text OneNote recognized in an image; {0} is an excerpt of that text</comment>
   </data>
+  <data name="SearchDialog_indexOnlyBox.Text" xml:space="preserve">
+    <value>Search index only (fast)</value>
+    <comment>checkbox; when on, the search reads only the index file and does not scan notebooks live</comment>
+  </data>
+  <data name="SearchDialog_indexOnlyTip" xml:space="preserve">
+    <value>Answer from the search index file only, without reading your notebooks; pages changed since the last index are not searched. Uncheck to search live notebooks instead (slower, always current). (Ctrl+F)</value>
+    <comment>tooltip of the index-only checkbox</comment>
+  </data>
+  <data name="SearchDialog_indexOnlySummary" xml:space="preserve">
+    <value>{2:N0} pages returned: {0:N0} from the search index, {1:N0} read from OneNote, {3:N0} skipped (not in the index)</value>
+    <comment>summary after an index-only search; {3} is the count of pages the index could not answer for, which were not read</comment>
+  </data>
+  <data name="SearchDialog_indexProgress" xml:space="preserve">
+    <value>Reading the search index: {0:N0} paragraphs checked, {1:N0} matched, {2:0.0}s</value>
+    <comment>shown while the index file answers; refreshed about twice a second</comment>
+  </data>
+  <data name="SearchDialog_indexReady" xml:space="preserve">
+    <value>Searching the index of {0:N0} pages...</value>
+    <comment>says the index was opened and how many pages it holds, before the paragraphs are read</comment>
+  </data>
   <data name="SearchDialog_includeTocBox.Text" xml:space="preserve">
     <value>Search text in table of contents</value>
     <comment>checkbox</comment>
   </data>
   <data name="SearchDialog_indexChecking" xml:space="preserve">
     <value>Checking the search index...</value>
+  </data>
+  <data name="SearchDialog_introIndexOnly.Text" xml:space="preserve">
+    <value>Index-only search: text is found in the index file almost instantly. Pages changed since the index was last built are not searched; uncheck "Search index only (fast)" to scan your notebooks live instead.</value>
+    <comment>label shown instead of the intro when the index-only option is on</comment>
+  </data>
+  <data name="SearchDialog_noIndexTitle" xml:space="preserve">
+    <value>No search index</value>
+    <comment>card title when index-only is on but no index exists</comment>
+  </data>
+  <data name="SearchDialog_noIndexNotes" xml:space="preserve">
+    <value>Build the index first: Settings &gt; _badr &gt; "Rebuild search index now" (or Settings &gt; Search index &gt; "Build the index now"). Building reads your notebooks once and may take a while. Or uncheck "Search index only (fast)" to search live notebooks without an index.</value>
+    <comment>card notes telling the user how to create the index</comment>
   </data>
   <data name="SearchDialog_indexSummary" xml:space="preserve">
     <value>{2:N0} pages returned: {0:N0} from the search index, {1:N0} read from OneNote</value>
