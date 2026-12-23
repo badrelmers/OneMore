@@ -64,7 +64,10 @@ namespace River.OneMoreAddIn.Settings
 			//}
 
 			elevateBox.Checked = settings.Get("elevated", false);
-			scrollBox.Checked = settings.Get("scrollPane", false);			disabledBox.Checked = settings.Get("disabled", false);
+			scrollBox.Checked = settings.Get("scrollPane", false);
+
+			// off by default in this build (matches NavigationService); see its comment
+			disabledBox.Checked = settings.Get("disabled", true);
 		}
 
 

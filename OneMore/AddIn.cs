@@ -400,18 +400,20 @@ namespace River.OneMoreAddIn
 					}).Startup();
 				});
 
-				// one startup pass, not polling: this is what constructs the favorites catalog,
-				// which is where the old favorites XML file is imported into the database, and
-				// heals favorites/layouts/reading-list against the notebooks as they are at
-				// startup. There is no later pass: the OnHierarchyChange subscription was
-				// removed (it never worked - OneNote's Application object rejects the sink on
-				// this machine, Advise returns E_FAIL - and Microsoft documents that events
-				// "cannot currently be added" for this API). Healing therefore happens once
-				// per session, here, and on demand from the dialogs that need fresh data.
-				// It runs on the thread pool so a large hierarchy never delays OneNote's
-				// own startup
+				// one startup pass, not polling: this is what constructs the favorites catalog
+				// (which is where the old favorites XML file is imported into the database)
+				// and heals favorites/layouts/reading-list against the notebooks as they are
+				// at startup. Off by default (Settings -> _badr, "Disable startup scan"):
+				// the pass costs one full hierarchy dump of every notebook on OneNote's UI
+				// thread, and a user who does not rely on the healing can lose nothing by
+				// leaving it off, because the favorites dialog still heals on demand when
+				// it is opened. It runs on the thread pool so a large hierarchy never
+				// delays OneNote's own startup
 				StartupStep("startup identity pass", () =>
 				{
+					// the ledger and cache live as long as the add-in, so a later pass (a
+					// manual rebuild of the search index, or the favorites dialog) re-reads
+					// only what changed since
 					hierarchyLedger = new Identity.GuidRetryLedger();
 					hierarchyCache = new Dictionary<string, Identity.IdentityPass.CachedNotebook>();
 
@@ -428,7 +430,7 @@ namespace River.OneMoreAddIn
 
 				// marks this as the badrelmers win7-fixes build; a mismatch here is the
 				// fastest way to tell a stale dll from a fresh one when comparing reports
-				logger.WriteLine("Startup: win7-fixes build v11");
+				logger.WriteLine("Startup: win7-fixes build v12");
 
 				logger.WriteLine($"Startup: ready");
 			});
@@ -506,6 +508,16 @@ namespace River.OneMoreAddIn
 		/// </summary>
 		private async Task RunStartupIdentityPass()
 		{
+			// off by default; the one-shot pass is the biggest startup cost (one full hierarchy
+			// dump of every notebook) and only serves favorites healing and the XML import,
+			// which the favorites dialog can still do on demand when it is opened
+			if (new Settings.SettingsProvider().GetCollection("GeneralSheet")
+				.Get("disableStartupScan", true))
+			{
+				logger.WriteLine("Startup: startup identity pass is disabled");
+				return;
+			}
+
 			await hierarchyGate.WaitAsync();
 			try
 			{

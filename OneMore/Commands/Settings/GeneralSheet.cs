@@ -135,7 +135,11 @@ namespace River.OneMoreAddIn.Settings
 			// the reminder scan reads the full hierarchy of every notebook every five minutes;
 			// on large notebooks that is the heaviest recurring cost OneMore pays, so it can
 			// be turned off entirely by users who do not rely on reminder notifications
-			disableRemindersBox.Checked = settings.Get("disableReminderService", false);
+			disableRemindersBox.Checked = settings.Get("disableReminderService", true);
+
+			// the one-shot startup pass (hierarchy dump + favorites healing) is also off by
+			// default in this build; the favorites dialog still heals on demand
+			disableStartupScanBox.Checked = settings.Get("disableStartupScan", true);
 
 			// <logging>verbose|debug</logging> is the new way
 			// <verbose>true</verbose> was the old way
@@ -287,6 +291,11 @@ namespace River.OneMoreAddIn.Settings
 			save = disableRemindersBox.Checked
 				? settings.Add("disableReminderService", true) || save
 				: settings.Remove("disableReminderService") || save;
+
+			// does not require a restart; takes effect the next time OneNote starts
+			save = disableStartupScanBox.Checked
+				? settings.Add("disableStartupScan", true) || save
+				: settings.Remove("disableStartupScan") || save;
 
 			// does not require a restart
 			save = telemetryBox.Checked

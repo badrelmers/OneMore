@@ -84,7 +84,11 @@ namespace River.OneMoreAddIn.Settings
 
 			allBox.Enabled = enabled;
 			selectLink.Enabled = enabled && !allBox.Checked;
-			buildLink.Enabled = enabled;
+
+			// a deliberate build works with the service off too: it runs once now, on the
+			// spot, instead of a little at a time in the background (the _badr sheet has its
+			// own rebuild button that does the same)
+			buildLink.Enabled = available;
 
 			// only when the index is off; while it is on, the next background pass would just
 			// start building it again
@@ -242,7 +246,9 @@ namespace River.OneMoreAddIn.Settings
 
 		private void BuildNow(object sender, LinkLabelLinkClickedEventArgs e)
 		{
-			if (!available || !enabledBox.Checked)
+			// available is enough: the build is a deliberate one-shot and does not need the
+			// background service to be on
+			if (!available)
 			{
 				return;
 			}

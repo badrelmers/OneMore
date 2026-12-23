@@ -34,11 +34,12 @@ namespace River.OneMoreAddIn.Commands
 			// every tick reads the full hierarchy of every open notebook (one GetHierarchy at
 			// page scope, serviced on OneNote's UI thread) plus one page read per reminder
 			// candidate. On large notebooks that shows up as OneNote stuttering while the scan
-			// runs. Users who do not rely on reminder notifications can turn the scan off here
-			// and lose nothing else: the Reminders menu and its commands keep working, only
-			// the automatic scan stops.
+			// runs. The scan is therefore off by default in this build; a user who relies on
+			// reminder notifications can turn it on in Settings (General or _badr sheet). The
+			// Reminders menu and its commands keep working either way - only the automatic
+			// scan stops.
 			var settings = new SettingsProvider().GetCollection("GeneralSheet");
-			if (settings.Get("disableReminderService", false))
+			if (settings.Get("disableReminderService", true))
 			{
 				logger.WriteLine("Startup: reminder service is disabled");
 				return;

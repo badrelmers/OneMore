@@ -45,7 +45,12 @@ namespace River.OneMoreAddIn.Commands
 			var collection = settings.GetCollection("NavigatorSheet");
 			pollingInterval = collection.Get("interval", DefaultPollingInterval);
 			historyDepth = collection.Get("depth", DefaultHistoryDepth);
-			disabled = collection.Get("disabled", false);
+			// off by default in this build: the poll reads OneNote's current page every
+			// 1.25s and, on every page settle, walks the UI Automation tree of the nav pane
+			// (NavPaneScroller) and resolves the page through COM - that is the per-click
+			// stutter while navigating; a user who wants the history and the auto-scroll
+			// can turn it back on in Settings (Navigator or _badr sheet)
+			disabled = collection.Get("disabled", true);
 
 			scrollPane = collection.Get("scrollPane", false);		}
 

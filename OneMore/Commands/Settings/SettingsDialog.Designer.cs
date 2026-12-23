@@ -36,6 +36,7 @@
 			this.contentPanel = new System.Windows.Forms.Panel();
 			this.headerLabel = new River.OneMoreAddIn.Settings.FadingLabel();
 			this.navPanel = new System.Windows.Forms.Panel();
+			this.badrLink = new River.OneMoreAddIn.UI.MoreLinkLabel();
 			this.generalLink = new River.OneMoreAddIn.UI.MoreLinkLabel();
 			this.colorizerLink = new River.OneMoreAddIn.UI.MoreLinkLabel();
 			this.colorsLink = new River.OneMoreAddIn.UI.MoreLinkLabel();
@@ -154,6 +155,7 @@
 			// 
 			this.navPanel.AutoScroll = true;
 			this.navPanel.BackColor = System.Drawing.SystemColors.Window;
+			this.navPanel.Controls.Add(this.badrLink);
 			this.navPanel.Controls.Add(this.generalLink);
 			this.navPanel.Controls.Add(this.backupLink);
 			this.navPanel.Controls.Add(this.colorizerLink);
@@ -185,6 +187,32 @@
 			this.navPanel.Size = new System.Drawing.Size(280, 657);
 			this.navPanel.TabIndex = 2;
 			// 
+			// badrLink
+			// 
+			this.badrLink.ActiveLinkColor = System.Drawing.Color.MediumOrchid;
+			this.badrLink.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
+            | System.Windows.Forms.AnchorStyles.Right)));
+			this.badrLink.Cursor = System.Windows.Forms.Cursors.Hand;
+			this.badrLink.HoverColor = System.Drawing.Color.Orchid;
+			this.badrLink.LinkBehavior = System.Windows.Forms.LinkBehavior.NeverUnderline;
+			this.badrLink.LinkColor = System.Drawing.Color.MediumOrchid;
+			this.badrLink.Location = new System.Drawing.Point(8, 10);
+			this.badrLink.Name = "badrLink";
+			this.badrLink.NavMode = true;
+			this.badrLink.Padding = new System.Windows.Forms.Padding(8, 0, 0, 0);
+			this.badrLink.Selected = false;
+			this.badrLink.Size = new System.Drawing.Size(256, 20);
+			this.badrLink.StrictColors = false;
+			this.badrLink.TabIndex = 24;
+			this.badrLink.TabStop = true;
+			this.badrLink.Tag = 0;
+			this.badrLink.Text = "_badr";
+			this.badrLink.ThemedBack = null;
+			this.badrLink.ThemedFore = null;
+			this.badrLink.VisitedLinkColor = System.Drawing.Color.MediumOrchid;
+			this.badrLink.KeyDown += new System.Windows.Forms.KeyEventHandler(this.DoLinkKeyDown);
+			this.badrLink.Click += new System.EventHandler(this.DoLinkClicked);
+			// 
 			// generalLink
 			// 
 			this.generalLink.Active = true;
@@ -195,7 +223,7 @@
 			this.generalLink.HoverColor = System.Drawing.Color.Orchid;
 			this.generalLink.LinkBehavior = System.Windows.Forms.LinkBehavior.NeverUnderline;
 			this.generalLink.LinkColor = System.Drawing.Color.MediumOrchid;
-			this.generalLink.Location = new System.Drawing.Point(8, 10);
+			this.generalLink.Location = new System.Drawing.Point(8, 40);
 			this.generalLink.Name = "generalLink";
 			this.generalLink.NavMode = true;
 			this.generalLink.Padding = new System.Windows.Forms.Padding(8, 0, 0, 0);
@@ -222,7 +250,7 @@
 			this.colorizerLink.HoverColor = System.Drawing.Color.Orchid;
 			this.colorizerLink.LinkBehavior = System.Windows.Forms.LinkBehavior.NeverUnderline;
 			this.colorizerLink.LinkColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))));
-			this.colorizerLink.Location = new System.Drawing.Point(8, 70);
+			this.colorizerLink.Location = new System.Drawing.Point(8, 100);
 			this.colorizerLink.Name = "colorizerLink";
 			this.colorizerLink.NavMode = true;
 			this.colorizerLink.Padding = new System.Windows.Forms.Padding(8, 0, 0, 0);
@@ -249,7 +277,7 @@
 			this.colorsLink.HoverColor = System.Drawing.Color.Orchid;
 			this.colorsLink.LinkBehavior = System.Windows.Forms.LinkBehavior.NeverUnderline;
 			this.colorsLink.LinkColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))));
-			this.colorsLink.Location = new System.Drawing.Point(8, 100);
+			this.colorsLink.Location = new System.Drawing.Point(8, 130);
 			this.colorsLink.Name = "colorsLink";
 			this.colorsLink.NavMode = true;
 			this.colorsLink.Padding = new System.Windows.Forms.Padding(8, 0, 0, 0);
@@ -276,7 +304,7 @@
 			this.aliasLink.HoverColor = System.Drawing.Color.Orchid;
 			this.aliasLink.LinkBehavior = System.Windows.Forms.LinkBehavior.NeverUnderline;
 			this.aliasLink.LinkColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))));
-			this.aliasLink.Location = new System.Drawing.Point(8, 130);
+			this.aliasLink.Location = new System.Drawing.Point(8, 160);
 			this.aliasLink.Name = "aliasLink";
 			this.aliasLink.NavMode = true;
 			this.aliasLink.Padding = new System.Windows.Forms.Padding(8, 0, 0, 0);
@@ -303,7 +331,7 @@
 			this.contextLink.HoverColor = System.Drawing.Color.Orchid;
 			this.contextLink.LinkBehavior = System.Windows.Forms.LinkBehavior.NeverUnderline;
 			this.contextLink.LinkColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))));
-			this.contextLink.Location = new System.Drawing.Point(8, 160);
+			this.contextLink.Location = new System.Drawing.Point(8, 190);
 			this.contextLink.Name = "contextLink";
 			this.contextLink.NavMode = true;
 			this.contextLink.Padding = new System.Windows.Forms.Padding(8, 0, 0, 0);
@@ -330,7 +358,7 @@
 			this.favoritesLink.HoverColor = System.Drawing.Color.Orchid;
 			this.favoritesLink.LinkBehavior = System.Windows.Forms.LinkBehavior.NeverUnderline;
 			this.favoritesLink.LinkColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))));
-			this.favoritesLink.Location = new System.Drawing.Point(8, 190);
+			this.favoritesLink.Location = new System.Drawing.Point(8, 220);
 			this.favoritesLink.Name = "favoritesLink";
 			this.favoritesLink.NavMode = true;
 			this.favoritesLink.Padding = new System.Windows.Forms.Padding(8, 0, 0, 0);
@@ -357,7 +385,7 @@
 			this.fileImportLink.HoverColor = System.Drawing.Color.Orchid;
 			this.fileImportLink.LinkBehavior = System.Windows.Forms.LinkBehavior.NeverUnderline;
 			this.fileImportLink.LinkColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))));
-			this.fileImportLink.Location = new System.Drawing.Point(8, 220);
+			this.fileImportLink.Location = new System.Drawing.Point(8, 250);
 			this.fileImportLink.Name = "fileImportLink";
 			this.fileImportLink.NavMode = true;
 			this.fileImportLink.Padding = new System.Windows.Forms.Padding(8, 0, 0, 0);
@@ -384,7 +412,7 @@
 			this.formControlsLink.HoverColor = System.Drawing.Color.Orchid;
 			this.formControlsLink.LinkBehavior = System.Windows.Forms.LinkBehavior.NeverUnderline;
 			this.formControlsLink.LinkColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))));
-			this.formControlsLink.Location = new System.Drawing.Point(8, 250);
+			this.formControlsLink.Location = new System.Drawing.Point(8, 280);
 			this.formControlsLink.Name = "formControlsLink";
 			this.formControlsLink.NavMode = true;
 			this.formControlsLink.Padding = new System.Windows.Forms.Padding(8, 0, 0, 0);
@@ -411,7 +439,7 @@
 			this.hashtagsLink.HoverColor = System.Drawing.Color.Orchid;
 			this.hashtagsLink.LinkBehavior = System.Windows.Forms.LinkBehavior.NeverUnderline;
 			this.hashtagsLink.LinkColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))));
-			this.hashtagsLink.Location = new System.Drawing.Point(8, 280);
+			this.hashtagsLink.Location = new System.Drawing.Point(8, 310);
 			this.hashtagsLink.Name = "hashtagsLink";
 			this.hashtagsLink.NavMode = true;
 			this.hashtagsLink.Padding = new System.Windows.Forms.Padding(8, 0, 0, 0);
@@ -438,7 +466,7 @@
 			this.highlightLink.HoverColor = System.Drawing.Color.Orchid;
 			this.highlightLink.LinkBehavior = System.Windows.Forms.LinkBehavior.NeverUnderline;
 			this.highlightLink.LinkColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))));
-			this.highlightLink.Location = new System.Drawing.Point(8, 310);
+			this.highlightLink.Location = new System.Drawing.Point(8, 340);
 			this.highlightLink.Name = "highlightLink";
 			this.highlightLink.NavMode = true;
 			this.highlightLink.Padding = new System.Windows.Forms.Padding(8, 0, 0, 0);
@@ -465,7 +493,7 @@
 			this.imagesLink.HoverColor = System.Drawing.Color.Orchid;
 			this.imagesLink.LinkBehavior = System.Windows.Forms.LinkBehavior.NeverUnderline;
 			this.imagesLink.LinkColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))));
-			this.imagesLink.Location = new System.Drawing.Point(8, 340);
+			this.imagesLink.Location = new System.Drawing.Point(8, 370);
 			this.imagesLink.Name = "imagesLink";
 			this.imagesLink.NavMode = true;
 			this.imagesLink.Padding = new System.Windows.Forms.Padding(8, 0, 0, 0);
@@ -492,7 +520,7 @@
 			this.keyboardLink.HoverColor = System.Drawing.Color.Orchid;
 			this.keyboardLink.LinkBehavior = System.Windows.Forms.LinkBehavior.NeverUnderline;
 			this.keyboardLink.LinkColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))));
-			this.keyboardLink.Location = new System.Drawing.Point(8, 370);
+			this.keyboardLink.Location = new System.Drawing.Point(8, 400);
 			this.keyboardLink.Name = "keyboardLink";
 			this.keyboardLink.NavMode = true;
 			this.keyboardLink.Padding = new System.Windows.Forms.Padding(8, 0, 0, 0);
@@ -519,7 +547,7 @@
 			this.markdownLink.HoverColor = System.Drawing.Color.Orchid;
 			this.markdownLink.LinkBehavior = System.Windows.Forms.LinkBehavior.NeverUnderline;
 			this.markdownLink.LinkColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))));
-			this.markdownLink.Location = new System.Drawing.Point(8, 400);
+			this.markdownLink.Location = new System.Drawing.Point(8, 430);
 			this.markdownLink.Name = "markdownLink";
 			this.markdownLink.NavMode = true;
 			this.markdownLink.Padding = new System.Windows.Forms.Padding(8, 0, 0, 0);
@@ -546,7 +574,7 @@
 			this.navigatorLink.HoverColor = System.Drawing.Color.Orchid;
 			this.navigatorLink.LinkBehavior = System.Windows.Forms.LinkBehavior.NeverUnderline;
 			this.navigatorLink.LinkColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))));
-			this.navigatorLink.Location = new System.Drawing.Point(8, 430);
+			this.navigatorLink.Location = new System.Drawing.Point(8, 460);
 			this.navigatorLink.Name = "navigatorLink";
 			this.navigatorLink.NavMode = true;
 			this.navigatorLink.Padding = new System.Windows.Forms.Padding(8, 0, 0, 0);
@@ -573,7 +601,7 @@
 			this.pageLink.HoverColor = System.Drawing.Color.Orchid;
 			this.pageLink.LinkBehavior = System.Windows.Forms.LinkBehavior.NeverUnderline;
 			this.pageLink.LinkColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))));
-			this.pageLink.Location = new System.Drawing.Point(8, 460);
+			this.pageLink.Location = new System.Drawing.Point(8, 490);
 			this.pageLink.Name = "pageLink";
 			this.pageLink.NavMode = true;
 			this.pageLink.Padding = new System.Windows.Forms.Padding(8, 0, 0, 0);
@@ -600,7 +628,7 @@
 			this.pluginsLink.HoverColor = System.Drawing.Color.Orchid;
 			this.pluginsLink.LinkBehavior = System.Windows.Forms.LinkBehavior.NeverUnderline;
 			this.pluginsLink.LinkColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))));
-			this.pluginsLink.Location = new System.Drawing.Point(8, 490);
+			this.pluginsLink.Location = new System.Drawing.Point(8, 520);
 			this.pluginsLink.Name = "pluginsLink";
 			this.pluginsLink.NavMode = true;
 			this.pluginsLink.Padding = new System.Windows.Forms.Padding(8, 0, 0, 0);
@@ -627,7 +655,7 @@
 			this.quickNotesLink.HoverColor = System.Drawing.Color.Orchid;
 			this.quickNotesLink.LinkBehavior = System.Windows.Forms.LinkBehavior.NeverUnderline;
 			this.quickNotesLink.LinkColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))));
-			this.quickNotesLink.Location = new System.Drawing.Point(8, 520);
+			this.quickNotesLink.Location = new System.Drawing.Point(8, 550);
 			this.quickNotesLink.Name = "quickNotesLink";
 			this.quickNotesLink.NavMode = true;
 			this.quickNotesLink.Padding = new System.Windows.Forms.Padding(8, 0, 0, 0);
@@ -654,7 +682,7 @@
 			this.ribbonLink.HoverColor = System.Drawing.Color.Orchid;
 			this.ribbonLink.LinkBehavior = System.Windows.Forms.LinkBehavior.NeverUnderline;
 			this.ribbonLink.LinkColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))));
-			this.ribbonLink.Location = new System.Drawing.Point(8, 550);
+			this.ribbonLink.Location = new System.Drawing.Point(8, 580);
 			this.ribbonLink.Name = "ribbonLink";
 			this.ribbonLink.NavMode = true;
 			this.ribbonLink.Padding = new System.Windows.Forms.Padding(8, 0, 0, 0);
@@ -681,7 +709,7 @@
 			this.searchLink.HoverColor = System.Drawing.Color.Orchid;
 			this.searchLink.LinkBehavior = System.Windows.Forms.LinkBehavior.NeverUnderline;
 			this.searchLink.LinkColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))));
-			this.searchLink.Location = new System.Drawing.Point(8, 580);
+			this.searchLink.Location = new System.Drawing.Point(8, 610);
 			this.searchLink.Name = "searchLink";
 			this.searchLink.NavMode = true;
 			this.searchLink.Padding = new System.Windows.Forms.Padding(8, 0, 0, 0);
@@ -708,7 +736,7 @@
 			this.searchIndexLink.HoverColor = System.Drawing.Color.Orchid;
 			this.searchIndexLink.LinkBehavior = System.Windows.Forms.LinkBehavior.NeverUnderline;
 			this.searchIndexLink.LinkColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))));
-			this.searchIndexLink.Location = new System.Drawing.Point(8, 610);
+			this.searchIndexLink.Location = new System.Drawing.Point(8, 640);
 			this.searchIndexLink.Name = "searchIndexLink";
 			this.searchIndexLink.NavMode = true;
 			this.searchIndexLink.Padding = new System.Windows.Forms.Padding(8, 0, 0, 0);
@@ -735,7 +763,7 @@
 			this.snippetsLink.HoverColor = System.Drawing.Color.Orchid;
 			this.snippetsLink.LinkBehavior = System.Windows.Forms.LinkBehavior.NeverUnderline;
 			this.snippetsLink.LinkColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))));
-			this.snippetsLink.Location = new System.Drawing.Point(8, 640);
+			this.snippetsLink.Location = new System.Drawing.Point(8, 670);
 			this.snippetsLink.Name = "snippetsLink";
 			this.snippetsLink.NavMode = true;
 			this.snippetsLink.Padding = new System.Windows.Forms.Padding(8, 0, 0, 0);
@@ -762,7 +790,7 @@
 			this.tableThemesLink.HoverColor = System.Drawing.Color.Orchid;
 			this.tableThemesLink.LinkBehavior = System.Windows.Forms.LinkBehavior.NeverUnderline;
 			this.tableThemesLink.LinkColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))));
-			this.tableThemesLink.Location = new System.Drawing.Point(8, 670);
+			this.tableThemesLink.Location = new System.Drawing.Point(8, 700);
 			this.tableThemesLink.Name = "tableThemesLink";
 			this.tableThemesLink.NavMode = true;
 			this.tableThemesLink.Padding = new System.Windows.Forms.Padding(8, 0, 0, 0);
@@ -789,7 +817,7 @@
 			this.variablesLink.HoverColor = System.Drawing.Color.Orchid;
 			this.variablesLink.LinkBehavior = System.Windows.Forms.LinkBehavior.NeverUnderline;
 			this.variablesLink.LinkColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))));
-			this.variablesLink.Location = new System.Drawing.Point(8, 700);
+			this.variablesLink.Location = new System.Drawing.Point(8, 730);
 			this.variablesLink.Name = "variablesLink";
 			this.variablesLink.NavMode = true;
 			this.variablesLink.Padding = new System.Windows.Forms.Padding(8, 0, 0, 0);
@@ -816,7 +844,7 @@
 			this.backupLink.HoverColor = System.Drawing.Color.Orchid;
 			this.backupLink.LinkBehavior = System.Windows.Forms.LinkBehavior.NeverUnderline;
 			this.backupLink.LinkColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))));
-			this.backupLink.Location = new System.Drawing.Point(8, 40);
+			this.backupLink.Location = new System.Drawing.Point(8, 70);
 			this.backupLink.Name = "backupLink";
 			this.backupLink.NavMode = true;
 			this.backupLink.Padding = new System.Windows.Forms.Padding(8, 0, 0, 0);
@@ -871,6 +899,7 @@
 		private System.Windows.Forms.Panel contentPanel;
 		private FadingLabel headerLabel;
 		private System.Windows.Forms.Panel navPanel;
+		private UI.MoreLinkLabel badrLink;
 		private UI.MoreLinkLabel generalLink;
 		private UI.MoreLinkLabel colorizerLink;
 		private UI.MoreLinkLabel colorsLink;

@@ -22,12 +22,13 @@ not newer Windows. Everything below is written with that target in mind.
 | `patches/0009-fix-cs0120.patch` | **Incremental**: applies **on top of 0008**. Fixes the CS0120 my first cut of 0008 shipped: five logging calls inside the **static** methods of `HierarchyChangeService` used the *instance* `logger` field — they now use the static `Logger.Current.WriteLine`. Build markers bumped to `v9 rev2`. |
 | `patches/0010-lightweight-hierarchy-fixes.patch` | **Incremental**: applies **on top of 0009**. v10: fixes the stutter/lag while navigating pages and sections. Every event used to run an identity pass with a fresh empty notebook cache, re-dumping the full hierarchy of every notebook onto OneNote's UI thread; the cache/ledger are now kept by the add-in (a pass re-reads only notebooks whose `lastModifiedTime` changed), passes are serialized through a gate, and events arriving mid-pass now cause a follow-up pass instead of being dropped. Build marker is now `v10`. **Superseded by 0011**, which removes the event code entirely (the subscription never worked — see 0011). |
 | `patches/0011-remove-events-lightweight-reminders.patch` | **Incremental**: applies **on top of 0010**. v11: removes the whole OnHierarchyChange experiment (the user's log showed `Advise` returning E_FAIL, so none of it ever ran) and keeps only the one-shot startup identity pass; adds Settings → General → Advanced → "Disable reminder scanning" (the five-minute reminder scan is the heaviest recurring cost — a full hierarchy dump of every notebook on OneNote's UI thread each tick) and a session skip list so a broken reminder's page is not re-read every scan. Build marker is now `v11`. |
+| `patches/0012-all-off-by-default-badr-sheet.patch` | **Incremental**: applies **on top of 0011**. v12: all periodic work off by default — new `disableStartupScan` (default on/off-by-default switch) stops the startup identity pass, reminder and navigation services now start disabled too; new **_badr** settings sheet (first in the dialog) with the six disable switches in one place plus a threaded "Rebuild search index now" button with progress and summary; IndexSheet "build now" works without the service checkbox. Build marker is now `v12`. |
 | `patches/win7-fixes-cumulative.patch` | Everything in one patch (applies on **pristine** `acda722d`). |
 | `_README_win7_fixes_by_badrelmers.md` | This file (also at repo root when patched). |
 | `_CHANGELOG_win7_fixes_by_badrelmers.md` | Versioned change log (also at repo root when patched). |
 
 The patch chain is additive: each numbered patch applies on top of the
-previous one, so future patches will apply on top of `0011`, and so on.
+previous one, so future patches will apply on top of `0012`, and so on.
 
 ## How to apply
 
@@ -294,8 +295,21 @@ DWM dark-mode attributes / uxtheme ordinals (already try/catch'd,
 `System.Data.SQLite` (hashtags), UIAutomationClient, package versions
 (Bcl.AsyncInterfaces 9.0.9, System.* 4.x shims) — all Win7-era safe.
 
-## Files changed (29 files, of which 2 deleted + 45 restored PNGs + 2 docs)
+## Files changed (31 files, of which 2 deleted + 45 restored PNGs + 2 docs)
 ```
+--- v12 (patch 0012) ---
+OneMore/Commands/Settings/BadrSheet.cs               NEW (_badr sheet)
+OneMore/Commands/Settings/BadrSheet.Designer.cs      NEW
+OneMore/AddIn.cs                                     (startup-scan gate, marker v12)
+OneMore/Commands/Reminders/ReminderService.cs        (default off)
+OneMore/Commands/Navigator/NavigationService.cs      (default off)
+OneMore/Commands/Settings/NavigatorSheet.cs          (sheet default aligned)
+OneMore/Commands/Settings/GeneralSheet.cs            (startup-scan box, reminder default)
+OneMore/Commands/Settings/GeneralSheet.Designer.cs   (startup-scan box)
+OneMore/Commands/Settings/SettingsDialog.cs          (_badr first, indices +1, marker v12)
+OneMore/Commands/Settings/SettingsDialog.Designer.cs (badrLink)
+OneMore/Commands/Settings/IndexSheet.cs              (build-now ungated)
+OneMore/OneMore.csproj                               (BadrSheet files)
 --- v11 (patch 0011) ---
 OneMore/Services/Identity/HierarchyChangeService.cs DELETED (event experiment removed; csproj entry removed)
 OneMore/OneMore.csproj                              (drop deleted file from Compile list)
@@ -401,7 +415,7 @@ OneMore/Properties/Emoji/*.png                   +45 files (restored from 7.1.0)
   documented .NET signatures (incl. the 5-arg `GetDocumentation`), and of the
   COM interface vtable orders against the canonical oaidl/ocidl IDL.
 - **Patch chain round-trip: pristine `acda722d` + 0001 + 0002 + 0003 + 0004 + 0005
-  + 0006 + 0007 + 0008 + 0009 + 0010 + 0011 reproduces the exact final tree (git tree-hash
+  + 0006 + 0007 + 0008 + 0009 + 0010 + 0011 + 0012 reproduces the exact final tree (git tree-hash
   comparison).** The cumulative patch is verified the same way.
 
 Not verified in this sandbox (no Windows/.NET build environment): a real

@@ -36,6 +36,7 @@ namespace River.OneMoreAddIn.Settings
 			this.themeLabel = new River.OneMoreAddIn.UI.MoreLabel();
 			this.advancedGroup = new River.OneMoreAddIn.UI.MoreGroupBox();
 			this.disableRemindersBox = new River.OneMoreAddIn.UI.MoreCheckBox();
+			this.disableStartupScanBox = new River.OneMoreAddIn.UI.MoreCheckBox();
 			this.telemetryBox = new River.OneMoreAddIn.UI.MoreCheckBox();
 			this.experimentalBox = new River.OneMoreAddIn.UI.MoreCheckBox();
 			this.verboseBox = new River.OneMoreAddIn.UI.MoreCheckBox();
@@ -138,6 +139,7 @@ namespace River.OneMoreAddIn.Settings
 			this.advancedGroup.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)
             | System.Windows.Forms.AnchorStyles.Right)));
 			this.advancedGroup.BorderThickness = 3;
+			this.advancedGroup.Controls.Add(this.disableStartupScanBox);
 			this.advancedGroup.Controls.Add(this.disableRemindersBox);
 			this.advancedGroup.Controls.Add(this.telemetryBox);
 			this.advancedGroup.Controls.Add(this.experimentalBox);
@@ -147,7 +149,7 @@ namespace River.OneMoreAddIn.Settings
 			this.advancedGroup.Name = "advancedGroup";
 			this.advancedGroup.Padding = new System.Windows.Forms.Padding(15, 10, 10, 10);
 			this.advancedGroup.ShowOnlyTopEdge = true;
-			this.advancedGroup.Size = new System.Drawing.Size(762, 170);
+			this.advancedGroup.Size = new System.Drawing.Size(762, 205);
 			this.advancedGroup.TabIndex = 4;
 			this.advancedGroup.TabStop = false;
 			this.advancedGroup.Text = "Advanced Options";
@@ -169,6 +171,21 @@ namespace River.OneMoreAddIn.Settings
 			this.disableRemindersBox.ThemedFore = null;
 			this.disableRemindersBox.UseVisualStyleBackColor = true;
 			//
+			// disableStartupScanBox
+			//
+			this.disableStartupScanBox.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(240)))), ((int)(((byte)(240)))), ((int)(((byte)(240)))));
+			this.disableStartupScanBox.Cursor = System.Windows.Forms.Cursors.Hand;
+			this.disableStartupScanBox.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))));
+			this.disableStartupScanBox.Location = new System.Drawing.Point(18, 157);
+			this.disableStartupScanBox.Name = "disableStartupScanBox";
+			this.disableStartupScanBox.AutoSize = true;
+			this.disableStartupScanBox.StylizeImage = false;
+			this.disableStartupScanBox.TabIndex = 4;
+			this.disableStartupScanBox.Text = "Disable the startup scan (one-time hierarchy read + favorites healing at startup)";
+			this.disableStartupScanBox.ThemedBack = null;
+			this.disableStartupScanBox.ThemedFore = null;
+			this.disableStartupScanBox.UseVisualStyleBackColor = true;
+			// 
 			// telemetryBox
 			// 
 			this.telemetryBox.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(240)))), ((int)(((byte)(240)))), ((int)(((byte)(240)))));
@@ -376,6 +393,7 @@ namespace River.OneMoreAddIn.Settings
 		private UI.MoreCheckBox sequentialBox;
 		private UI.MoreCheckBox telemetryBox;
 		private UI.MoreCheckBox disableRemindersBox;
+		private UI.MoreCheckBox disableStartupScanBox;
 		private UI.MoreLabel opacityLabel;
 		private UI.MoreSlider opacityBar;
 		private UI.MoreLabel opacityValueLabel;

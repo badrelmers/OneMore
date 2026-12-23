@@ -3,6 +3,35 @@
 Format loosely based on Keep-a-Changelog; one entry per delivered patch.
 Base: upstream OneMore main `acda722d` (8.1.1+17, 2026-12-18).
 
+## [v12] — 2026-12-23
+### Changed
+- **Everything periodic is now off by default.** New `disableStartupScan` setting (default
+  true) stops the one-shot startup identity pass — the ~8s/25% CPU burst at OneNote startup —
+  including favorites healing and the one-time favorites-XML import (the favorites dialog
+  still heals on demand when opened). The reminder service (`disableReminderService`, default
+  true) and the navigation service (`NavigatorSheet`/`disabled`, default true) now also start
+  off. Hashtags, the search index (unless the installer turned it on) and backups were
+  already off by default. With a fresh settings file, OneMore now starts zero background
+  loops: no hierarchy dumps, no polling, no page reads.
+- **Why the navigator default flipped:** the user measured glitches on nearly every page
+  click (7 of 10 clicks in 20s), which the 5-minute reminder theory could not explain. The
+  navigation service polls every 1.25s and, each time you settle on a page, walks the UI
+  Automation tree of the nav pane (NavPaneScroller), resolves the page and checks the
+  recycle bin through COM — that per-click work is the stutter. It is now opt-in.
+
+### Added
+- **New "_badr" settings sheet, first in the Settings dialog** (above General Options): one
+  place with the six switches — disable startup scan, disable reminder service, disable
+  hashtag service, disable navigation service, disable index service, disable backup service.
+  Each checkbox reads and writes the same setting its own sheet uses, so the two views can
+  never disagree. Plus a **"Rebuild search index now"** button: runs the same build the
+  background service would, once, on the thread pool (UI never freezes), with live progress
+  ("Indexing... N of M pages") and a summary line (pages indexed, seconds, cancel note);
+  clicking again cancels. Works whether or not the index service is enabled.
+- **IndexSheet "Build the index now" no longer requires the service checkbox.** The build
+  link is clickable whenever the index database is usable; the background service stays a
+  separate choice.
+
 ## [v11] — 2026-12-23
 ### Removed
 - **The entire OnHierarchyChange experiment (v4–v10).** The user's log proved the COM event
