@@ -3,6 +3,14 @@
 Format loosely based on Keep-a-Changelog; one entry per delivered patch.
 Base: upstream OneMore main `acda722d` (8.1.1+17, 2026-12-18).
 
+## [v9 rev2] — 2026-12-22
+### Fixed
+- **CS0120 in 0008 (my mistake)**: the five discovery-logging calls I added sit inside
+  the **static** methods `FindEventInterface`/`ReadDispid` but used the *instance*
+  `logger` field inherited from `Loggable` — "An object reference is required for the
+  non-static field". They now use the static `Logger.Current.WriteLine`, the same
+  pattern `FontComboBox` uses. Build markers bumped to `v9 rev2`.
+
 ## [v9] — 2026-12-22
 ### Fixed
 - **Favorites no longer auto-imported from the old XML file**: the migration itself

@@ -261,7 +261,7 @@ namespace River.OneMoreAddIn.Identity
 				{
 					// the object would not give its coclass info; Start falls back to the
 					// known event interface
-					logger.WriteLine(
+					Logger.Current.WriteLine(
 						"hierarchy service: OneNote object has no IProvideClassInfo");
 					return false;
 				}
@@ -269,7 +269,7 @@ namespace River.OneMoreAddIn.Identity
 				provider.GetClassInfo(out var classInfo);
 				if (classInfo is null)
 				{
-					logger.WriteLine(
+					Logger.Current.WriteLine(
 						"hierarchy service: OneNote object returned no coclass type info");
 					return false;
 				}
@@ -307,13 +307,13 @@ namespace River.OneMoreAddIn.Identity
 								return true;
 							}
 
-							logger.WriteLine(
+							Logger.Current.WriteLine(
 								$"hierarchy service: source interface {iid} has no OnHierarchyChange");
 						}
 
 						if (attr.cImplTypes > 0)
 						{
-							logger.WriteLine(
+							Logger.Current.WriteLine(
 								"hierarchy service: no source interface offered OnHierarchyChange");
 						}
 					}
@@ -331,7 +331,7 @@ namespace River.OneMoreAddIn.Identity
 			// Start falls back to the known event interface
 			catch (Exception exc)
 			{
-				logger.WriteLine("hierarchy service: type-library walk failed", exc);
+				Logger.Current.WriteLine("hierarchy service: type-library walk failed", exc);
 				return false;
 			}
 

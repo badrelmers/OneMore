@@ -420,7 +420,7 @@ namespace River.OneMoreAddIn
 
 				// marks this as the badrelmers win7-fixes build; a mismatch here is the
 				// fastest way to tell a stale dll from a fresh one when comparing reports
-				logger.WriteLine("Startup: win7-fixes build v9");
+				logger.WriteLine("Startup: win7-fixes build v9 rev2");
 
 				logger.WriteLine($"Startup: ready");
 			});
