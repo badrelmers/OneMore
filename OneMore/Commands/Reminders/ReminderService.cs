@@ -6,7 +6,9 @@ namespace River.OneMoreAddIn.Commands
 {
 	using Microsoft.Win32;
 	using River.OneMoreAddIn.Models;
+	using River.OneMoreAddIn.Settings;
 	using System;
+	using System.Collections.Generic;
 	using System.IO;
 	using System.Linq;
 	using System.Threading.Tasks;
@@ -18,9 +20,30 @@ namespace River.OneMoreAddIn.Commands
 	{
 		private static string logoFile;
 
+		// reminders whose paragraph was not found on the page, remembered for the session so
+		// their pages are not re-read every scan; the key is the page ID and the value is the
+		// page's lastModifiedTime when it was found broken. The scan skips the page read while
+		// the time is unchanged; any edit on the page changes the time, and the reminder is
+		// re-tested once more.
+		private readonly Dictionary<string, string> broken = new();
+
 
 		public void Startup()
 		{
+			// the five-minute scan is the heaviest recurring work OneMore does by default:
+			// every tick reads the full hierarchy of every open notebook (one GetHierarchy at
+			// page scope, serviced on OneNote's UI thread) plus one page read per reminder
+			// candidate. On large notebooks that shows up as OneNote stuttering while the scan
+			// runs. Users who do not rely on reminder notifications can turn the scan off here
+			// and lose nothing else: the Reminders menu and its commands keep working, only
+			// the automatic scan stops.
+			var settings = new SettingsProvider().GetCollection("GeneralSheet");
+			if (settings.Get("disableReminderService", false))
+			{
+				logger.WriteLine("Startup: reminder service is disabled");
+				return;
+			}
+
 			logger.WriteLine("Startup: starting reminder service");
 
 			ServiceLoop.Start(
@@ -49,6 +72,27 @@ namespace River.OneMoreAddIn.Commands
 				return;
 			}
 
+			// the hierarchy dump each scan carries every page's lastModifiedTime; drop the
+			// skip of any broken reminder whose page was edited since it was flagged, so the
+			// reminder is re-tested after a real change
+			var times = new Dictionary<string, string>();
+			foreach (var meta in metas)
+			{
+				if (meta.Parent.Attribute("ID")?.Value is string pid &&
+					meta.Parent.Attribute("lastModifiedTime")?.Value is string modified)
+				{
+					times[pid] = modified;
+				}
+			}
+
+			foreach (var pageID in broken.Keys.ToList())
+			{
+				if (times.TryGetValue(pageID, out var modified) && modified != broken[pageID])
+				{
+					broken.Remove(pageID);
+				}
+			}
+
 			var serializer = new ReminderSerializer();
 			foreach (var meta in metas)
 			{
@@ -68,6 +112,14 @@ namespace River.OneMoreAddIn.Commands
 					}
 
 					if (RemindScheduler.WaitingOn(reminder))
+					{
+						continue;
+					}
+
+					// a reminder already known to be broken (its paragraph was not on the
+					// page) is skipped until its page is edited, which the loop above detects
+					// by a changed lastModifiedTime
+					if (broken.ContainsKey(pageID))
 					{
 						continue;
 					}
@@ -158,6 +210,11 @@ namespace River.OneMoreAddIn.Commands
 			// Either way we don't want to silently delete the reminder, only flag it here.
 
 			logger.WriteLine($"reminder paragraph not found, flagging as broken \"{reminder.Subject}\"");
+
+			// remember the broken reminder with the page's lastModifiedTime, so the scan
+			// skips it (no page read) until the page is edited; the edit changes the time,
+			// which re-tests the reminder below
+			broken[pageID] = page.Root.Attribute("lastModifiedTime")?.Value ?? string.Empty;
 
 			return false;
 		}

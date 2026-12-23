@@ -170,8 +170,9 @@ namespace River.OneMoreAddIn.Identity
 		private readonly Dictionary<string, CachedNotebook> cache;
 
 
-		// internal because HierarchyChangeService holds one between passes;
-		// the constructor signature is the only place the type escapes this class
+		// internal because the add-in holds one between passes (startup pass and any
+		// future on-demand pass); the constructor signature is the only place the type
+		// escapes this class
 		internal sealed class CachedNotebook
 		{
 			public string Modified;   // lastModifiedTime from the notebook listing

@@ -35,6 +35,7 @@ namespace River.OneMoreAddIn.Settings
 			this.themeBox = new River.OneMoreAddIn.UI.MoreComboBox();
 			this.themeLabel = new River.OneMoreAddIn.UI.MoreLabel();
 			this.advancedGroup = new River.OneMoreAddIn.UI.MoreGroupBox();
+			this.disableRemindersBox = new River.OneMoreAddIn.UI.MoreCheckBox();
 			this.telemetryBox = new River.OneMoreAddIn.UI.MoreCheckBox();
 			this.experimentalBox = new River.OneMoreAddIn.UI.MoreCheckBox();
 			this.verboseBox = new River.OneMoreAddIn.UI.MoreCheckBox();
@@ -133,10 +134,11 @@ namespace River.OneMoreAddIn.Settings
 			this.themeLabel.ThemedFore = null;
 			// 
 			// advancedGroup
-			// 
-			this.advancedGroup.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
+			//
+			this.advancedGroup.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)
             | System.Windows.Forms.AnchorStyles.Right)));
 			this.advancedGroup.BorderThickness = 3;
+			this.advancedGroup.Controls.Add(this.disableRemindersBox);
 			this.advancedGroup.Controls.Add(this.telemetryBox);
 			this.advancedGroup.Controls.Add(this.experimentalBox);
 			this.advancedGroup.Controls.Add(this.verboseBox);
@@ -145,13 +147,28 @@ namespace River.OneMoreAddIn.Settings
 			this.advancedGroup.Name = "advancedGroup";
 			this.advancedGroup.Padding = new System.Windows.Forms.Padding(15, 10, 10, 10);
 			this.advancedGroup.ShowOnlyTopEdge = true;
-			this.advancedGroup.Size = new System.Drawing.Size(762, 135);
+			this.advancedGroup.Size = new System.Drawing.Size(762, 170);
 			this.advancedGroup.TabIndex = 4;
 			this.advancedGroup.TabStop = false;
 			this.advancedGroup.Text = "Advanced Options";
 			this.advancedGroup.ThemedBorder = null;
 			this.advancedGroup.ThemedFore = null;
-			// 
+			//
+			// disableRemindersBox
+			//
+			this.disableRemindersBox.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(240)))), ((int)(((byte)(240)))), ((int)(((byte)(240)))));
+			this.disableRemindersBox.Cursor = System.Windows.Forms.Cursors.Hand;
+			this.disableRemindersBox.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))));
+			this.disableRemindersBox.Location = new System.Drawing.Point(18, 125);
+			this.disableRemindersBox.Name = "disableRemindersBox";
+			this.disableRemindersBox.AutoSize = true;
+			this.disableRemindersBox.StylizeImage = false;
+			this.disableRemindersBox.TabIndex = 3;
+			this.disableRemindersBox.Text = "Disable reminder scanning (stops the periodic scan that reads all notebooks)";
+			this.disableRemindersBox.ThemedBack = null;
+			this.disableRemindersBox.ThemedFore = null;
+			this.disableRemindersBox.UseVisualStyleBackColor = true;
+			//
 			// telemetryBox
 			// 
 			this.telemetryBox.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(240)))), ((int)(((byte)(240)))), ((int)(((byte)(240)))));
@@ -358,6 +375,7 @@ namespace River.OneMoreAddIn.Settings
 		private UI.MoreLabel themeLabel;
 		private UI.MoreCheckBox sequentialBox;
 		private UI.MoreCheckBox telemetryBox;
+		private UI.MoreCheckBox disableRemindersBox;
 		private UI.MoreLabel opacityLabel;
 		private UI.MoreSlider opacityBar;
 		private UI.MoreLabel opacityValueLabel;

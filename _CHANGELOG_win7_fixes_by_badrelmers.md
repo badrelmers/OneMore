@@ -3,6 +3,31 @@
 Format loosely based on Keep-a-Changelog; one entry per delivered patch.
 Base: upstream OneMore main `acda722d` (8.1.1+17, 2026-12-18).
 
+## [v11] — 2026-12-23
+### Removed
+- **The entire OnHierarchyChange experiment (v4–v10).** The user's log proved the COM event
+  subscription never worked on their machine: `IConnectionPoint.Advise` returns E_FAIL
+  (0x80004005), OneNote's Application object exposes no `IProvideClassInfo`, and Microsoft
+  documents that events "cannot currently be added" for this API. `HierarchyChangeService`
+  is deleted, its wiring and the AddIn's event-driven passes with it; the csproj entry is
+  removed too. The one-shot **startup identity pass stays** (it is what imports favorites
+  and heals them once per session); it keeps the persistent ledger/cache and the
+  serialization gate, now renamed `RunStartupIdentityPass`.
+
+### Added
+- **Reminder scan can be disabled** (Settings → General → Advanced Options → "Disable
+  reminder scanning"). The five-minute reminder scan is the heaviest recurring cost stock
+  OneMore pays: every tick it dumps the full hierarchy of every open notebook at page scope
+  (one `GetHierarchy`, serviced on OneNote's UI thread) plus one page read per reminder
+  candidate — which is the periodic stutter seen while navigating. Default is unchanged
+  (enabled, exactly stock); with the box checked the loop never starts. The Reminders menu
+  and its commands keep working either way.
+- **Broken-reminder skip list** (session-only): a reminder whose paragraph is no longer on
+  its page is remembered with the page's `lastModifiedTime`, and its page is not re-read on
+  every scan until the page is edited (the hierarchy dump each scan carries the times, so
+  the check is free). Previously a permanently broken reminder cost one page read every
+  five minutes, forever.
+
 ## [v10] — 2026-12-23
 ### Fixed
 - **Stuttering and lag while navigating pages/sections** (the reason for this release). Every

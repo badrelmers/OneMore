@@ -634,7 +634,6 @@
     <Compile Include="Helpers\SessionLogger.cs" />
     <Compile Include="Commands\Tools\Telemetry\TelemetryClient.cs" />
     <Compile Include="Services\Identity\IdentityGatherer.cs" />
-    <Compile Include="Services\Identity\HierarchyChangeService.cs" />
     <Compile Include="Services\Identity\IdentityPass.cs" />
     <Compile Include="Services\DatabaseBackup\BackupStage.cs" />
     <Compile Include="Services\DatabaseBackup\DatabaseBackup.cs" />

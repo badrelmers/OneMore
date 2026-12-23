@@ -36,19 +36,18 @@ namespace River.OneMoreAddIn
 		private ILogger logger;                     // our diagnostic logger
 		private CommandFactory factory;
 		private Commands.NavigationService navigationService;
-		private Identity.HierarchyChangeService hierarchyService;
 
-		// kept for the life of the add-in and given to every identity pass, so a pass re-reads
+		// kept for the life of the add-in and given to the identity passes, so a pass re-reads
 		// only the notebooks whose lastModifiedTime changed instead of the full hierarchy of
 		// every notebook. Every full read is a COM call executed on OneNote's UI thread; without
 		// these, each pass re-dumps every notebook onto that thread, which shows up as OneNote
-		// stuttering while its pages are being navigated.
+		// stuttering while its pages are being navigated. Used today by the one startup pass
+		// and by any future on-demand pass.
 		private Identity.GuidRetryLedger hierarchyLedger;
 		private Dictionary<string, Identity.IdentityPass.CachedNotebook> hierarchyCache;
 
-		// passes are serialized through this: the startup pass and event passes can start
-		// close together, and two concurrent full passes would double the work dumped onto
-		// OneNote's UI thread for no benefit
+		// passes are serialized through this so a startup pass and an on-demand pass can never
+		// run concurrently and double the work dumped onto OneNote's UI thread
 		private readonly SemaphoreSlim hierarchyGate = new(1, 1);
 		//private readonly Process process;         // current process, to kill if necessary
 		private List<IDisposable> trash;            // track disposables
@@ -401,31 +400,22 @@ namespace River.OneMoreAddIn
 					}).Startup();
 				});
 
-				// identity and healing, driven by OneNote's own OnHierarchyChange event instead
-				// of a timer; the catalog is brought up to date only when OneNote reports that
-				// the hierarchy actually changed
-				StartupStep("hierarchy change service", () =>
-				{
-					// the ledger and cache live as long as the add-in; every pass the service
-					// runs, and the startup pass below, share them
-					hierarchyLedger = new Identity.GuidRetryLedger();
-					hierarchyCache = new Dictionary<string, Identity.IdentityPass.CachedNotebook>();
-
-					hierarchyService = new Identity.HierarchyChangeService(
-						() => ApplicationFactory.CreateApplication(),
-						OnHierarchyChanged);
-
-					hierarchyService.Start();
-				});
-
 				// one startup pass, not polling: this is what constructs the favorites catalog,
 				// which is where the old favorites XML file is imported into the database, and
 				// heals favorites/layouts/reading-list against the notebooks as they are at
-				// startup. After it, only OnHierarchyChange runs passes. It runs on the thread
-				// pool so a large hierarchy never delays OneNote's own startup
+				// startup. There is no later pass: the OnHierarchyChange subscription was
+				// removed (it never worked - OneNote's Application object rejects the sink on
+				// this machine, Advise returns E_FAIL - and Microsoft documents that events
+				// "cannot currently be added" for this API). Healing therefore happens once
+				// per session, here, and on demand from the dialogs that need fresh data.
+				// It runs on the thread pool so a large hierarchy never delays OneNote's
+				// own startup
 				StartupStep("startup identity pass", () =>
 				{
-					Task.Run(async () => await OnHierarchyChanged());
+					hierarchyLedger = new Identity.GuidRetryLedger();
+					hierarchyCache = new Dictionary<string, Identity.IdentityPass.CachedNotebook>();
+
+					Task.Run(async () => await RunStartupIdentityPass());
 				});
 
 				// settings and update check
@@ -438,7 +428,7 @@ namespace River.OneMoreAddIn
 
 				// marks this as the badrelmers win7-fixes build; a mismatch here is the
 				// fastest way to tell a stale dll from a fresh one when comparing reports
-				logger.WriteLine("Startup: win7-fixes build v10");
+				logger.WriteLine("Startup: win7-fixes build v11");
 
 				logger.WriteLine($"Startup: ready");
 			});
@@ -508,29 +498,25 @@ namespace River.OneMoreAddIn
 
 
 		/// <summary>
-		/// The work that OnHierarchyChange drives: one identity pass, kept between calls in
-		/// the notebook cache so only notebooks that actually changed are re-read, and then
-		/// healing favorites, layouts, and pinned notes against what was found. The first
-		/// change after startup builds the catalog; after that each change costs only what
-		/// changed.
+		/// The one identity pass of the session, run once at startup on the thread pool: it
+		/// builds the favorites catalog (which is where the old favorites XML file is imported
+		/// into the database) and heals favorites, layouts, and pinned notes against the
+		/// notebooks as they are at startup. The cache and ledger are kept so a future on-demand
+		/// pass re-reads only what changed since this one.
 		/// </summary>
-		private async Task OnHierarchyChanged()
+		private async Task RunStartupIdentityPass()
 		{
-			// only one pass at a time: the startup pass and event passes may be started close
-			// together, and concurrent full passes double the COM calls pushed onto OneNote's
-			// UI thread
 			await hierarchyGate.WaitAsync();
 			try
 			{
-				// the cache and ledger are kept between passes; a pass then re-reads only the
-				// notebooks whose lastModifiedTime changed since the last pass
 				var snapshot = await Commands.HashtagScanner.ReadIdentities(
 					hierarchyLedger, hierarchyCache, fillGuids: false);
 
 				if (snapshot is null)
 				{
-					// OneNote could not be read just now; the next event retries
-					logger.WriteLine("hierarchy service: identity pass could not read OneNote");
+					// OneNote could not be read just now; healing is skipped this session;
+					// the favorites dialog still heals on demand when it needs to
+					logger.WriteLine("startup identity pass: could not read OneNote");
 					return;
 				}
 
@@ -545,7 +531,7 @@ namespace River.OneMoreAddIn
 			}
 			catch (Exception exc)
 			{
-				logger.WriteLine("error in hierarchy change work", exc);
+				logger.WriteLine("error in startup identity pass", exc);
 			}
 			finally
 			{
@@ -585,12 +571,7 @@ namespace River.OneMoreAddIn
 		{
 			logger.WriteLine("Shutdown: shutting down UI");
 
-			// unhook OneNote's event sink before anything else; its callbacks come in on
-			// OneNote's own thread and must not arrive once teardown begins
-			hierarchyService?.Shutdown();
-			hierarchyService = null;
-
-			// wait for an in-flight pass to leave the gate before the process unwinds
+			// wait for an in-flight identity pass to leave the gate before the process unwinds
 			hierarchyGate.Wait(TimeSpan.FromSeconds(3));
 			hierarchyGate.Dispose();
 

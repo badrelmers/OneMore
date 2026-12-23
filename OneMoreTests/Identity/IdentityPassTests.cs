@@ -380,9 +380,9 @@ namespace River.OneMoreAddIn.Tests.Identity
 	[TestClass]
 	public class IdentityStageTests
 	{
-		// The pipeline no longer schedules an identity stage; the add-in drives the same
-		// IdentityPass from OneNote's OnHierarchyChange event (HierarchyChangeService). The
-		// pass itself is unchanged, so these tests run it the way the service does.
+		// The pipeline no longer schedules an identity stage; the add-in runs the same
+		// IdentityPass once at startup. The pass itself is unchanged, so these tests run
+		// it the way the startup pass does.
 
 		[TestMethod]
 		public async Task Run_PublishesSnapshot_IntoContext()

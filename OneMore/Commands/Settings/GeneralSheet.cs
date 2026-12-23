@@ -132,6 +132,11 @@ namespace River.OneMoreAddIn.Settings
 			experimentalBox.Checked = settings.Get("experimental", false);
 			telemetryBox.Checked = settings.Get("telemetry", false);
 
+			// the reminder scan reads the full hierarchy of every notebook every five minutes;
+			// on large notebooks that is the heaviest recurring cost OneMore pays, so it can
+			// be turned off entirely by users who do not rely on reminder notifications
+			disableRemindersBox.Checked = settings.Get("disableReminderService", false);
+
 			// <logging>verbose|debug</logging> is the new way
 			// <verbose>true</verbose> was the old way
 			var loglevel = settings.Get("logging", string.Empty).ToLower();
@@ -276,6 +281,12 @@ namespace River.OneMoreAddIn.Settings
 			save = checkUpdatesBox.Checked
 				? settings.Add("checkUpdates", true) || save
 				: settings.Remove("checkUpdates") || save;
+
+			// does not require a restart; takes effect the next time OneNote starts (the
+			// reminder service loop is started once at startup)
+			save = disableRemindersBox.Checked
+				? settings.Add("disableReminderService", true) || save
+				: settings.Remove("disableReminderService") || save;
 
 			// does not require a restart
 			save = telemetryBox.Checked
