@@ -232,7 +232,7 @@
 			this.generalLink.StrictColors = false;
 			this.generalLink.TabIndex = 0;
 			this.generalLink.TabStop = true;
-			this.generalLink.Tag = 0;
+			this.generalLink.Tag = 1;
 			this.generalLink.Text = "General Options";
 			this.generalLink.ThemedBack = null;
 			this.generalLink.ThemedFore = null;
@@ -259,7 +259,7 @@
 			this.colorizerLink.StrictColors = false;
 			this.colorizerLink.TabIndex = 2;
 			this.colorizerLink.TabStop = true;
-			this.colorizerLink.Tag = 2;
+			this.colorizerLink.Tag = 3;
 			this.colorizerLink.Text = "Colorizer";
 			this.colorizerLink.ThemedBack = null;
 			this.colorizerLink.ThemedFore = null;
@@ -286,7 +286,7 @@
 			this.colorsLink.StrictColors = false;
 			this.colorsLink.TabIndex = 3;
 			this.colorsLink.TabStop = true;
-			this.colorsLink.Tag = 3;
+			this.colorsLink.Tag = 4;
 			this.colorsLink.Text = "Colors";
 			this.colorsLink.ThemedBack = null;
 			this.colorsLink.ThemedFore = null;
@@ -313,7 +313,7 @@
 			this.aliasLink.StrictColors = false;
 			this.aliasLink.TabIndex = 4;
 			this.aliasLink.TabStop = true;
-			this.aliasLink.Tag = 4;
+			this.aliasLink.Tag = 5;
 			this.aliasLink.Text = "Command Aliases";
 			this.aliasLink.ThemedBack = null;
 			this.aliasLink.ThemedFore = null;
@@ -340,7 +340,7 @@
 			this.contextLink.StrictColors = false;
 			this.contextLink.TabIndex = 5;
 			this.contextLink.TabStop = true;
-			this.contextLink.Tag = 5;
+			this.contextLink.Tag = 6;
 			this.contextLink.Text = "Context Menu";
 			this.contextLink.ThemedBack = null;
 			this.contextLink.ThemedFore = null;
@@ -367,7 +367,7 @@
 			this.favoritesLink.StrictColors = false;
 			this.favoritesLink.TabIndex = 6;
 			this.favoritesLink.TabStop = true;
-			this.favoritesLink.Tag = 6;
+			this.favoritesLink.Tag = 7;
 			this.favoritesLink.Text = "Favorites";
 			this.favoritesLink.ThemedBack = null;
 			this.favoritesLink.ThemedFore = null;
@@ -394,7 +394,7 @@
 			this.fileImportLink.StrictColors = false;
 			this.fileImportLink.TabIndex = 7;
 			this.fileImportLink.TabStop = true;
-			this.fileImportLink.Tag = 7;
+			this.fileImportLink.Tag = 8;
 			this.fileImportLink.Text = "File Import";
 			this.fileImportLink.ThemedBack = null;
 			this.fileImportLink.ThemedFore = null;
@@ -421,7 +421,7 @@
 			this.formControlsLink.StrictColors = false;
 			this.formControlsLink.TabIndex = 8;
 			this.formControlsLink.TabStop = true;
-			this.formControlsLink.Tag = 8;
+			this.formControlsLink.Tag = 9;
 			this.formControlsLink.Text = "Form Controls";
 			this.formControlsLink.ThemedBack = null;
 			this.formControlsLink.ThemedFore = null;
@@ -448,7 +448,7 @@
 			this.hashtagsLink.StrictColors = false;
 			this.hashtagsLink.TabIndex = 9;
 			this.hashtagsLink.TabStop = true;
-			this.hashtagsLink.Tag = 9;
+			this.hashtagsLink.Tag = 10;
 			this.hashtagsLink.Text = "Hashtags";
 			this.hashtagsLink.ThemedBack = null;
 			this.hashtagsLink.ThemedFore = null;
@@ -475,7 +475,7 @@
 			this.highlightLink.StrictColors = false;
 			this.highlightLink.TabIndex = 10;
 			this.highlightLink.TabStop = true;
-			this.highlightLink.Tag = 10;
+			this.highlightLink.Tag = 11;
 			this.highlightLink.Text = "Highlighter Themes";
 			this.highlightLink.ThemedBack = null;
 			this.highlightLink.ThemedFore = null;
@@ -502,7 +502,7 @@
 			this.imagesLink.StrictColors = false;
 			this.imagesLink.TabIndex = 11;
 			this.imagesLink.TabStop = true;
-			this.imagesLink.Tag = 11;
+			this.imagesLink.Tag = 12;
 			this.imagesLink.Text = "Images";
 			this.imagesLink.ThemedBack = null;
 			this.imagesLink.ThemedFore = null;
@@ -529,7 +529,7 @@
 			this.keyboardLink.StrictColors = false;
 			this.keyboardLink.TabIndex = 12;
 			this.keyboardLink.TabStop = true;
-			this.keyboardLink.Tag = 12;
+			this.keyboardLink.Tag = 13;
 			this.keyboardLink.Text = "Keyboard Shortcuts";
 			this.keyboardLink.ThemedBack = null;
 			this.keyboardLink.ThemedFore = null;
@@ -556,7 +556,7 @@
 			this.markdownLink.StrictColors = false;
 			this.markdownLink.TabIndex = 13;
 			this.markdownLink.TabStop = true;
-			this.markdownLink.Tag = 13;
+			this.markdownLink.Tag = 14;
 			this.markdownLink.Text = "Markdown";
 			this.markdownLink.ThemedBack = null;
 			this.markdownLink.ThemedFore = null;
@@ -583,7 +583,7 @@
 			this.navigatorLink.StrictColors = false;
 			this.navigatorLink.TabIndex = 14;
 			this.navigatorLink.TabStop = true;
-			this.navigatorLink.Tag = 14;
+			this.navigatorLink.Tag = 15;
 			this.navigatorLink.Text = "Navigator";
 			this.navigatorLink.ThemedBack = null;
 			this.navigatorLink.ThemedFore = null;
@@ -610,7 +610,7 @@
 			this.pageLink.StrictColors = false;
 			this.pageLink.TabIndex = 15;
 			this.pageLink.TabStop = true;
-			this.pageLink.Tag = 15;
+			this.pageLink.Tag = 16;
 			this.pageLink.Text = "Page";
 			this.pageLink.ThemedBack = null;
 			this.pageLink.ThemedFore = null;
@@ -637,7 +637,7 @@
 			this.pluginsLink.StrictColors = false;
 			this.pluginsLink.TabIndex = 16;
 			this.pluginsLink.TabStop = true;
-			this.pluginsLink.Tag = 16;
+			this.pluginsLink.Tag = 17;
 			this.pluginsLink.Text = "Plugins";
 			this.pluginsLink.ThemedBack = null;
 			this.pluginsLink.ThemedFore = null;
@@ -664,7 +664,7 @@
 			this.quickNotesLink.StrictColors = false;
 			this.quickNotesLink.TabIndex = 17;
 			this.quickNotesLink.TabStop = true;
-			this.quickNotesLink.Tag = 17;
+			this.quickNotesLink.Tag = 18;
 			this.quickNotesLink.Text = "Quick Notes";
 			this.quickNotesLink.ThemedBack = null;
 			this.quickNotesLink.ThemedFore = null;
@@ -691,7 +691,7 @@
 			this.ribbonLink.StrictColors = false;
 			this.ribbonLink.TabIndex = 18;
 			this.ribbonLink.TabStop = true;
-			this.ribbonLink.Tag = 18;
+			this.ribbonLink.Tag = 19;
 			this.ribbonLink.Text = "Ribbon Bar";
 			this.ribbonLink.ThemedBack = null;
 			this.ribbonLink.ThemedFore = null;
@@ -718,7 +718,7 @@
 			this.searchLink.StrictColors = false;
 			this.searchLink.TabIndex = 19;
 			this.searchLink.TabStop = true;
-			this.searchLink.Tag = 19;
+			this.searchLink.Tag = 20;
 			this.searchLink.Text = "Search Engines";
 			this.searchLink.ThemedBack = null;
 			this.searchLink.ThemedFore = null;
@@ -745,7 +745,7 @@
 			this.searchIndexLink.StrictColors = false;
 			this.searchIndexLink.TabIndex = 20;
 			this.searchIndexLink.TabStop = true;
-			this.searchIndexLink.Tag = 20;
+			this.searchIndexLink.Tag = 21;
 			this.searchIndexLink.Text = "Search Index";
 			this.searchIndexLink.ThemedBack = null;
 			this.searchIndexLink.ThemedFore = null;
@@ -772,7 +772,7 @@
 			this.snippetsLink.StrictColors = false;
 			this.snippetsLink.TabIndex = 21;
 			this.snippetsLink.TabStop = true;
-			this.snippetsLink.Tag = 21;
+			this.snippetsLink.Tag = 22;
 			this.snippetsLink.Text = "Snippets";
 			this.snippetsLink.ThemedBack = null;
 			this.snippetsLink.ThemedFore = null;
@@ -799,7 +799,7 @@
 			this.tableThemesLink.StrictColors = false;
 			this.tableThemesLink.TabIndex = 22;
 			this.tableThemesLink.TabStop = true;
-			this.tableThemesLink.Tag = 22;
+			this.tableThemesLink.Tag = 23;
 			this.tableThemesLink.Text = "Table Themes";
 			this.tableThemesLink.ThemedBack = null;
 			this.tableThemesLink.ThemedFore = null;
@@ -826,7 +826,7 @@
 			this.variablesLink.StrictColors = false;
 			this.variablesLink.TabIndex = 23;
 			this.variablesLink.TabStop = true;
-			this.variablesLink.Tag = 23;
+			this.variablesLink.Tag = 24;
 			this.variablesLink.Text = "Variables";
 			this.variablesLink.ThemedBack = null;
 			this.variablesLink.ThemedFore = null;
@@ -853,7 +853,7 @@
 			this.backupLink.StrictColors = false;
 			this.backupLink.TabIndex = 1;
 			this.backupLink.TabStop = true;
-			this.backupLink.Tag = 1;
+			this.backupLink.Tag = 2;
 			this.backupLink.Text = "Backup";
 			this.backupLink.ThemedBack = null;
 			this.backupLink.ThemedFore = null;

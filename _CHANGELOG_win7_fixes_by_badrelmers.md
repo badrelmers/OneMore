@@ -3,6 +3,17 @@
 Format loosely based on Keep-a-Changelog; one entry per delivered patch.
 Base: upstream OneMore main `acda722d` (8.1.1+17, 2026-12-18).
 
+## [v12 r1] — 2026-12-23
+### Fixed
+- CS0234 compile error in the new _badr sheet: it imported
+  `River.OneMoreAddIn.Services.TextIndex`, but the TextIndex classes live in
+  `River.OneMoreAddIn.TextIndex` (the folder is `Services/TextIndex` but the namespace is
+  not; the same trap IndexSheet avoids with its own `using River.OneMoreAddIn.TextIndex`).
+- Runtime bug the compiler cannot catch: the Settings dialog's nav links carry their sheet
+  index in `Tag`; inserting `_badr` at index 0 without retagging would have made the
+  "General Options" and "Backup" links both open the wrong sheet. All 25 links are retagged
+  to match the new order (verified 1:1 against the navLinks array).
+
 ## [v12] — 2026-12-23
 ### Changed
 - **Everything periodic is now off by default.** New `disableStartupScan` setting (default

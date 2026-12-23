@@ -4,7 +4,7 @@
 
 namespace River.OneMoreAddIn.Settings
 {
-	using River.OneMoreAddIn.Services.TextIndex;
+	using River.OneMoreAddIn.TextIndex;
 	using System;
 	using System.Diagnostics;
 	using System.Threading;
