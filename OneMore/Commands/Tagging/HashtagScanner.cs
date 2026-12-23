@@ -204,6 +204,26 @@ namespace River.OneMoreAddIn.Commands
 
 
 		/// <summary>
+		/// Reads the hierarchy with a cache and retry ledger kept by the caller. A caller that
+		/// runs passes more than once, such as the add-in's OnHierarchyChange driver, must keep
+		/// them between passes: without the cache every pass re-reads the full hierarchy of
+		/// every notebook, and those reads are COM calls executed on OneNote's UI thread, which
+		/// is what makes OneNote itself stutter while pages are being navigated.
+		/// </summary>
+		/// <returns>The pages found, or null if OneNote could not be read</returns>
+		internal static async Task<IdentitySnapshot> ReadIdentities(
+			GuidRetryLedger ledger,
+			Dictionary<string, IdentityPass.CachedNotebook> cache,
+			CancellationToken token = default,
+			bool fillGuids = true)
+		{
+			using var identity = new PageIdentityProvider();
+			await using var source = new OneNoteHierarchySource();
+			return await new IdentityPass(identity, source, ledger, cache).Run(token, fillGuids);
+		}
+
+
+		/// <summary>
 		/// Determines whether a page must be read from OneNote to look for hashtags. Reading a
 		/// page is the expensive step, so a page that has not changed and is known is skipped.
 		/// </summary>

@@ -3,6 +3,23 @@
 Format loosely based on Keep-a-Changelog; one entry per delivered patch.
 Base: upstream OneMore main `acda722d` (8.1.1+17, 2026-12-18).
 
+## [v10] — 2026-12-23
+### Fixed
+- **Stuttering and lag while navigating pages/sections** (the reason for this release). Every
+  OnHierarchyChange event fired during navigation ran an identity pass with a fresh, empty
+  notebook cache, re-reading the full hierarchy of every notebook. Those reads are COM calls
+  executed synchronously on OneNote's own UI thread — the thread that paints scrolling and
+  handles clicks — so bursts of them starved OneNote's message pump. `IdentityPass` was designed
+  to take a persistent cache ("re-reading every page of every notebook on every pass floods
+  OneNote's UI thread with COM calls") but the event driver never kept one between passes.
+  The cache and retry ledger are now owned by the add-in and shared by every pass, so a pass
+  re-reads only the notebooks whose `lastModifiedTime` actually changed.
+- Passes are serialized through a gate: the startup pass and event passes can no longer run
+  concurrently and double the work pushed onto OneNote's UI thread.
+- Events arriving while a pass was running were silently dropped; a long navigation burst
+  could end with nothing run since the pass that was already going. They now cause one
+  follow-up pass each round (debounced, coalesced).
+
 ## [v9 rev2] — 2026-12-22
 ### Fixed
 - **CS0120 in 0008 (my mistake)**: the five discovery-logging calls I added sit inside

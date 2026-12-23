@@ -58,6 +58,7 @@ namespace River.OneMoreAddIn.Identity
 		private Guid eventsIid;
 		private CancellationTokenSource canceller;
 		private int running;   // Interlocked
+		private int reschedule;   // Interlocked; set when an event arrives while a pass runs
 		private bool disposed;
 
 
@@ -187,10 +188,14 @@ namespace River.OneMoreAddIn.Identity
 		{
 			try
 			{
-				// if a pass is already running, the events that arrived while it ran will be
-				// covered by the pass that follows them; drop this one instead of stacking work
+				// if a pass is already running, remember that work arrived while it ran: the
+				// running pass was started before these changes existed, so one more pass must
+				// follow it. Dropping the event instead, as before, lost every change that
+				// arrived during a pass; a long navigation burst could end with nothing run
+				// since the pass that was already going.
 				if (Interlocked.CompareExchange(ref running, 1, 0) != 0)
 				{
+					Interlocked.Exchange(ref reschedule, 1);
 					return;
 				}
 
@@ -211,6 +216,15 @@ namespace River.OneMoreAddIn.Identity
 			{
 				await Task.Delay(DebounceDelay, token);
 				await onChanged();
+
+				// events that arrived while this pass ran asked for one more pass; each
+				// follow-up is debounced again, so a burst that spans several passes coalesces
+				// into one follow-up per round instead of stacking passes
+				while (Interlocked.CompareExchange(ref reschedule, 0, 1) == 1)
+				{
+					await Task.Delay(DebounceDelay, token);
+					await onChanged();
+				}
 			}
 			catch (OperationCanceledException)
 			{

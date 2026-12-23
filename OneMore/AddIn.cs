@@ -37,6 +37,19 @@ namespace River.OneMoreAddIn
 		private CommandFactory factory;
 		private Commands.NavigationService navigationService;
 		private Identity.HierarchyChangeService hierarchyService;
+
+		// kept for the life of the add-in and given to every identity pass, so a pass re-reads
+		// only the notebooks whose lastModifiedTime changed instead of the full hierarchy of
+		// every notebook. Every full read is a COM call executed on OneNote's UI thread; without
+		// these, each pass re-dumps every notebook onto that thread, which shows up as OneNote
+		// stuttering while its pages are being navigated.
+		private Identity.GuidRetryLedger hierarchyLedger;
+		private Dictionary<string, Identity.IdentityPass.CachedNotebook> hierarchyCache;
+
+		// passes are serialized through this: the startup pass and event passes can start
+		// close together, and two concurrent full passes would double the work dumped onto
+		// OneNote's UI thread for no benefit
+		private readonly SemaphoreSlim hierarchyGate = new(1, 1);
 		//private readonly Process process;         // current process, to kill if necessary
 		private List<IDisposable> trash;            // track disposables
 		private Process hostProcess;                // the hosting OneNote process, watched for exit
@@ -393,6 +406,11 @@ namespace River.OneMoreAddIn
 				// the hierarchy actually changed
 				StartupStep("hierarchy change service", () =>
 				{
+					// the ledger and cache live as long as the add-in; every pass the service
+					// runs, and the startup pass below, share them
+					hierarchyLedger = new Identity.GuidRetryLedger();
+					hierarchyCache = new Dictionary<string, Identity.IdentityPass.CachedNotebook>();
+
 					hierarchyService = new Identity.HierarchyChangeService(
 						() => ApplicationFactory.CreateApplication(),
 						OnHierarchyChanged);
@@ -420,7 +438,7 @@ namespace River.OneMoreAddIn
 
 				// marks this as the badrelmers win7-fixes build; a mismatch here is the
 				// fastest way to tell a stale dll from a fresh one when comparing reports
-				logger.WriteLine("Startup: win7-fixes build v9 rev2");
+				logger.WriteLine("Startup: win7-fixes build v10");
 
 				logger.WriteLine($"Startup: ready");
 			});
@@ -498,10 +516,16 @@ namespace River.OneMoreAddIn
 		/// </summary>
 		private async Task OnHierarchyChanged()
 		{
+			// only one pass at a time: the startup pass and event passes may be started close
+			// together, and concurrent full passes double the COM calls pushed onto OneNote's
+			// UI thread
+			await hierarchyGate.WaitAsync();
 			try
 			{
+				// the cache and ledger are kept between passes; a pass then re-reads only the
+				// notebooks whose lastModifiedTime changed since the last pass
 				var snapshot = await Commands.HashtagScanner.ReadIdentities(
-					fillGuids: false);
+					hierarchyLedger, hierarchyCache, fillGuids: false);
 
 				if (snapshot is null)
 				{
@@ -522,6 +546,10 @@ namespace River.OneMoreAddIn
 			catch (Exception exc)
 			{
 				logger.WriteLine("error in hierarchy change work", exc);
+			}
+			finally
+			{
+				hierarchyGate.Release();
 			}
 		}
 
@@ -561,6 +589,10 @@ namespace River.OneMoreAddIn
 			// OneNote's own thread and must not arrive once teardown begins
 			hierarchyService?.Shutdown();
 			hierarchyService = null;
+
+			// wait for an in-flight pass to leave the gate before the process unwinds
+			hierarchyGate.Wait(TimeSpan.FromSeconds(3));
+			hierarchyGate.Dispose();
 
 			HotkeyManager.Unregister();
 

@@ -20,12 +20,13 @@ not newer Windows. Everything below is written with that target in mind.
 | `patches/0007-behavior-fixes.patch` | **Incremental**: applies **on top of 0006**. Fixes what v7 shipped wrong: hashtags truly off by default (dropped `!` restored everywhere incl. tray), Colorize sheet opens and shows errors inline instead of dead-clicking, Search Index sheet no longer freezes minutes on a large catalog (stats moved off the UI thread). **rev2 of this patch** also fixes the CS0103 my first cut shipped (`loaded` → `Loaded`), shows "Reading the index file, please wait..." instead of dots, and adds build markers (log line `Startup: win7-fixes build v8 rev2` plus a Settings title suffix `- win7-fixes v8 rev2`) so a stale DLL is recognizable at a glance. |
 | `patches/0008-favorites-and-events-fixes.patch` | **Incremental**: applies **on top of 0007**. v9: favorites XML auto-import restored (one startup pass, no polling — the lost trigger, not the migration code, was the bug); OnHierarchyChange fallback to the version-stable `IOneNoteEvents` values when the typelib walk finds nothing, plus step-by-step discovery logging; Colorize font dropdown survives unreadable font files; Colorize sheet null-safe when the font list is empty. Build marker is now `v9`. |
 | `patches/0009-fix-cs0120.patch` | **Incremental**: applies **on top of 0008**. Fixes the CS0120 my first cut of 0008 shipped: five logging calls inside the **static** methods of `HierarchyChangeService` used the *instance* `logger` field — they now use the static `Logger.Current.WriteLine`. Build markers bumped to `v9 rev2`. |
+| `patches/0010-lightweight-hierarchy-fixes.patch` | **Incremental**: applies **on top of 0009**. v10: fixes the stutter/lag while navigating pages and sections. Every event used to run an identity pass with a fresh empty notebook cache, re-dumping the full hierarchy of every notebook onto OneNote's UI thread; the cache/ledger are now kept by the add-in (a pass re-reads only notebooks whose `lastModifiedTime` changed), passes are serialized through a gate, and events arriving mid-pass now cause a follow-up pass instead of being dropped. Build marker is now `v10`. |
 | `patches/win7-fixes-cumulative.patch` | Everything in one patch (applies on **pristine** `acda722d`). |
 | `_README_win7_fixes_by_badrelmers.md` | This file (also at repo root when patched). |
 | `_CHANGELOG_win7_fixes_by_badrelmers.md` | Versioned change log (also at repo root when patched). |
 
 The patch chain is additive: each numbered patch applies on top of the
-previous one, so future patches will apply on top of `0009`, and so on.
+previous one, so future patches will apply on top of `0010`, and so on.
 
 ## How to apply
 
@@ -292,8 +293,13 @@ DWM dark-mode attributes / uxtheme ordinals (already try/catch'd,
 `System.Data.SQLite` (hashtags), UIAutomationClient, package versions
 (Bcl.AsyncInterfaces 9.0.9, System.* 4.x shims) — all Win7-era safe.
 
-## Files changed (28 files + 45 restored PNGs + 2 docs)
+## Files changed (29 files + 45 restored PNGs + 2 docs)
 ```
+--- v10 (patch 0010) ---
+OneMore/AddIn.cs                                  (persistent ledger+cache for event passes; gate; drain on shutdown; marker v10)
+OneMore/Commands/Tagging/HashtagScanner.cs         (ReadIdentities overload taking ledger+cache)
+OneMore/Services/Identity/HierarchyChangeService.cs (reschedule follow-up pass instead of dropping mid-pass events)
+OneMore/Commands/Settings/SettingsDialog.cs        (build marker v10)
 --- v9 rev2 (patch 0009) ---
 OneMore/Services/Identity/HierarchyChangeService.cs (CS0120: instance logger → Logger.Current in static methods)
 OneMore/AddIn.cs                                  (build marker v9 rev2)
@@ -384,8 +390,8 @@ OneMore/Properties/Emoji/*.png                   +45 files (restored from 7.1.0)
   documented .NET signatures (incl. the 5-arg `GetDocumentation`), and of the
   COM interface vtable orders against the canonical oaidl/ocidl IDL.
 - **Patch chain round-trip: pristine `acda722d` + 0001 + 0002 + 0003 + 0004 + 0005
-  + 0006 + 0007 reproduces the exact final tree (git tree-hash comparison).** The cumulative
-  patch is verified the same way.
+  + 0006 + 0007 + 0008 + 0009 + 0010 reproduces the exact final tree (git tree-hash
+  comparison).** The cumulative patch is verified the same way.
 
 Not verified in this sandbox (no Windows/.NET build environment): a real
 MSBuild compile and runtime tests on Windows 7 — in particular the
