@@ -170,10 +170,11 @@ namespace River.OneMoreAddIn.Commands
 			indexOnlyBox.Checked = hasSearchIndex && indexOnlyBox.Checked;
 			indexOnlyBox.Enabled = hasSearchIndex;
 
-			// say up front which of the two ways of searching is on
+			// say up front which of the two ways of searching is on; when the index is on, the
+			// query-syntax sentence stays and the index-only sentence is added after it
 			if (indexOnlyBox.Checked)
 			{
-				introLabel.Text = Resx.SearchDialog_introIndexOnly_Text;
+				introLabel.Text = IntroText(emojiBox.Checked);
 				FitIntroLabel();
 			}
 
@@ -604,9 +605,7 @@ namespace River.OneMoreAddIn.Commands
 		private void ToggleIndexOnly(object sender, EventArgs e)
 		{
 			// a hint of what the choice means, in the line the search status is shown in
-			introLabel.Text = indexOnlyBox.Checked
-				? Resx.SearchDialog_introIndexOnly_Text
-				: Resx.SearchDialog_introLabel_Text;
+			introLabel.Text = IntroText(emojiBox.Checked);
 
 			FitIntroLabel();
 		}
@@ -622,14 +621,25 @@ namespace River.OneMoreAddIn.Commands
 			ocrBox.Enabled = enabled;
 			indexOnlyBox.Enabled = enabled && hasSearchIndex;
 
-			introLabel.Text = emojiBox.Checked
-				? Resx.SearchDialog_introEmoji_Text
-				: indexOnlyBox.Checked
-					? Resx.SearchDialog_introIndexOnly_Text
-					: Resx.SearchDialog_introLabel_Text;
+			introLabel.Text = IntroText(emojiBox.Checked);
 
 			FitIntroLabel();
 			ChangedText(sender, e);
+		}
+
+
+		// the one intro sentence, or the query-syntax sentence followed by the index-only
+		// sentence when the fast option is on; emoji mode has its own sentence
+		private string IntroText(bool emojis)
+		{
+			if (emojis)
+			{
+				return Resx.SearchDialog_introEmoji_Text;
+			}
+
+			return indexOnlyBox.Checked
+				? $"{Resx.SearchDialog_introLabel_Text} {Resx.SearchDialog_introIndexOnly_Text}"
+				: Resx.SearchDialog_introLabel_Text;
 		}
 
 

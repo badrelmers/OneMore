@@ -34,6 +34,32 @@ Base: upstream OneMore main `acda722d` (8.1.1+17, 2026-12-18).
 - The sheet now shows the index status line (pages / paragraphs / MB, read in the
   background so the dialog never freezes), refreshed after a rebuild or a delete.
 
+## [v13 r2] — 2026-12-24
+### Fixed
+- The search dialog no longer stops responding while an index-only search runs. The results
+  loop was answered entirely from memory with no real async work between pages, and the
+  posted continuations of `Task.Yield` outrank mouse input in the Windows message queue, so
+  clicks (Cancel included) could not be dispatched until the whole scope had been walked. The
+  engine now gives the UI thread up for a real timer interval (`Task.Delay(1)`) whenever the
+  loop has held it for more than 30 ms, so input and paint are never starved. The index-file
+  read itself was already on the thread pool; the 0.5 s progress report was not the cause
+  (it is a non-blocking `BeginInvoke`, two messages a second).
+- The search dialog intro keeps the query-syntax sentence ("Enter words in any order...") and
+  appends the index-only sentence after it when "Search index only (fast)" is checked, instead
+  of replacing it.
+- _badr no longer asks to restart OneNote when only the index switches or the notebook scope
+  changed. The index stage reads its settings again every cycle, so a scope change takes
+  effect on its own; the only switch on the sheet that is read once at startup is the
+  navigation service, and that is the only one that still asks.
+### Added
+- Favorites are now mirrored to `FavoritesMirror.xml`, a plain XML file of their own in the
+  same folder as OneMore.db. The database stays the single source of truth and every change
+  writes through to the mirror; the mirror is read only when the database is created empty
+  (deleted or lost), restoring the favorites with fresh ids and deduplicating repeated
+  targets. Deleting the index file — or the whole database — no longer takes the favorites
+  with it. Dropping the favorites schema deliberately (Settings, Favorites) also removes the
+  mirror, so a deliberate start-over stays a start-over.
+
 ## [v13 r1] — 2026-12-24
 ### Fixed
 - Compile errors of the first v13 build:

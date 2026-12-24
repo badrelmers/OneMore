@@ -4953,6 +4953,15 @@ namespace River.OneMoreAddIn.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to FavoritesMirror.xml.
+        /// </summary>
+        internal static string FavoritesMirrorFilename {
+            get {
+                return ResourceManager.GetString("FavoritesMirrorFilename", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Are you sure you want to delete all Favorites data?.
         /// </summary>
         internal static string FavoritesSheet_confirmDrop {

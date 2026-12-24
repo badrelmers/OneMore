@@ -94,7 +94,10 @@ namespace River.OneMoreAddIn.Settings
 			updated = hashtags.Add("disabled", disableHashtagsBox.Checked) || updated;
 
 			var navigator = provider.GetCollection("NavigatorSheet");
-			updated = navigator.Add("disabled", disableNavigationBox.Checked) || updated;
+			// the navigation service reads its switch once when it starts, so a change here is
+			// the one thing on this sheet that needs OneNote to be restarted
+			var restart = navigator.Add("disabled", disableNavigationBox.Checked);
+			updated = restart || updated;
 
 			var index = provider.GetCollection("IndexSheet");
 			if (disableIndexBox.Checked == IndexConsumer.InstalledDefault())
@@ -107,7 +110,10 @@ namespace River.OneMoreAddIn.Settings
 			}
 
 			// the notebook scope is the same setting the Search index sheet saves; kept only
-			// when it differs from what the installer set up, as that sheet does
+			// when it differs from what the installer set up, as that sheet does. Neither the
+			// switch nor the scope needs a restart: the index stage reads both again every
+			// cycle, so an unchecked "all" with a specific notebook chosen takes effect the
+			// next time the stage runs, and a rebuild reads the choice directly
 			if (allBox.Checked == IndexConsumer.InstalledDefault())
 			{
 				updated = index.Remove("all") || updated;
@@ -131,9 +137,7 @@ namespace River.OneMoreAddIn.Settings
 				provider.SetCollection(backup);
 			}
 
-			// the switches are read once at startup (service loops) or per cycle (pipeline),
-			// so most take effect the next time OneNote starts
-			return updated;
+			return restart;
 		}
 
 

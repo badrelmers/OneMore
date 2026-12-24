@@ -8,6 +8,7 @@ namespace River.OneMoreAddIn.Commands
 	using River.OneMoreAddIn.TextIndex;
 	using System;
 	using System.Collections.Generic;
+	using System.Diagnostics;
 	using System.Globalization;
 	using System.Linq;
 	using System.Text.RegularExpressions;
@@ -60,6 +61,18 @@ namespace River.OneMoreAddIn.Commands
 		private readonly Action<int> onTotalPageCount;
 		private readonly Action<string> onPageSearching;
 		private readonly Action<string, string, string, DateTime, IList<SearchHit>> onPageFound;
+
+		// how long the page loop may run on the UI thread before it gives it up for a real
+		// interval, so that mouse and keyboard input is never starved. A live search does not
+		// need this: reading each page through COM and scanning it on the thread pool are real
+		// awaits, and the pump runs in their gaps. An index-only search is answered entirely
+		// from memory, and its only await is a yield that posts the continuation right back,
+		// which outranks input messages in the queue; without a true interval the cancel
+		// button could not be clicked until the whole notebook had been walked.
+		private const int UiSliceMs = 30;
+
+
+		private readonly Stopwatch sliceClock = Stopwatch.StartNew();
 
 
 		public SearchEngine(
@@ -210,7 +223,7 @@ namespace River.OneMoreAddIn.Commands
 			foreach (var section in sections)
 			{
 				if (cancellationToken.IsCancellationRequested) break;
-				await Task.Yield();
+				await YieldToInput();
 				await SearchSectionPages(one, section, finder);
 			}
 
@@ -220,7 +233,7 @@ namespace River.OneMoreAddIn.Commands
 			foreach (var group in sectionGroups)
 			{
 				if (cancellationToken.IsCancellationRequested) break;
-				await Task.Yield();
+				await YieldToInput();
 
 				var groupName = group.Attribute("name").Value;
 				path = path.Length == 0 ? groupName : $"{path}/{groupName}";
@@ -317,8 +330,7 @@ namespace River.OneMoreAddIn.Commands
 
 
 		// Inner page loop used by both SearchNotebook (already filtered) and SearchSection.
-		private async Task SearchSectionPages(OneNote one, XElement section, Regex finder)
-		{
+		private async Task SearchSectionPages(OneNote one, XElement section, Regex finder)		{
 			var ns = one.GetNamespace(section);
 			var sectionId = section.Attribute("ID").Value;
 			var info = await one.GetSectionInfo(sectionId);
@@ -328,7 +340,7 @@ namespace River.OneMoreAddIn.Commands
 			foreach (var pageElement in pageElements)
 			{
 				if (cancellationToken.IsCancellationRequested) break;
-				await Task.Yield();
+				await YieldToInput();
 
 				var pageId = pageElement.Attribute("ID").Value;
 
@@ -378,6 +390,26 @@ namespace River.OneMoreAddIn.Commands
 						SearchTitleEngine.ParseModified(pageElement), hits);
 				}
 			}
+		}
+
+
+		/// <summary>
+		/// Gives the UI thread back for one moment when the loop has held it too long. See
+		/// <see cref="UiSliceMs"/>; Task.Yield alone reposts the continuation ahead of input
+		/// messages, which starves mouse clicks, so once a slice has been used up the loop
+		/// waits on a real timer instead, and the message pump takes clicks and paints in the
+		/// gap.
+		/// </summary>
+		private async Task YieldToInput()
+		{
+			if (sliceClock.ElapsedMilliseconds < UiSliceMs)
+			{
+				await Task.Yield();
+				return;
+			}
+
+			await Task.Delay(1);
+			sliceClock.Restart();
 		}
 
 

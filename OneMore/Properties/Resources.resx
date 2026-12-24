@@ -2220,6 +2220,10 @@ Ctrl+Enter goes to it in the current window instead.</value>
     <value>Favorites.xml</value>
     <comment>!SKIP, filename</comment>
   </data>
+  <data name="FavoritesMirrorFilename" xml:space="preserve">
+    <value>FavoritesMirror.xml</value>
+    <comment>!SKIP, filename</comment>
+  </data>
   <data name="FavoritesSheet_confirmDrop" xml:space="preserve">
     <value>Are you sure you want to delete all Favorites data?</value>
     <comment>settings</comment>

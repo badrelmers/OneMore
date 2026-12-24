@@ -5,8 +5,10 @@
 namespace River.OneMoreAddIn.Commands.Favorites
 {
 	using System;
+	using System.Collections.Generic;
 	using System.Data;
 	using System.Data.SQLite;
+	using System.Linq;
 	using Resx = Properties.Resources;
 
 
@@ -30,6 +32,7 @@ namespace River.OneMoreAddIn.Commands.Favorites
 			if (!CatalogExists())
 			{
 				RefreshDataSchema(Domain, Resx.FavoritesDB);
+				RestoreFromMirror();
 				MigrateFavoritesFile();
 			}
 			else
@@ -272,13 +275,105 @@ namespace River.OneMoreAddIn.Commands.Favorites
 
 		public bool DropCatalog()
 		{
-			return DropCatalog(Domain, Resx.FavoritesDB);
+			if (DropCatalog(Domain, Resx.FavoritesDB))
+			{
+				// the mirror goes with the schema, so a deliberate start-over is not undone by
+				// the next restore
+				new FavoritesMirror().Delete();
+				return true;
+			}
+
+			return false;
 		}
 
 
 		/// <summary>
-		/// Temporary migration from old XML file to DB
+		/// Reads the favorites back out of the mirror and records them in a database whose
+		/// schema was just created empty — the state after OneMore.db was deleted or lost. The
+		/// mirror's ids are not reused: folders are created in order and favorites are written
+		/// with their new folder ids, so a favorite whose folder could not be created lands in
+		/// the root rather than being lost. The unique indexes deduplicate the same target
+		/// appearing twice, as after an interrupted write of the mirror.
 		/// </summary>
+		private void RestoreFromMirror()
+		{
+			var mirror = new FavoritesMirror();
+			if (!mirror.Exists)
+			{
+				return;
+			}
+
+			var restored = mirror.Read();
+			if (restored is null)
+			{
+				return;
+			}
+
+			var total = restored.Folders.SelectMany(f => f.Items).Count() + restored.Items.Count;
+			if (total == 0)
+			{
+				return;
+			}
+
+			logger.WriteLine($"favorites: restoring {total} favorites from the mirror file");
+
+			// the mirror's folder ids mapped to the ids the fresh database assigns
+			var folderIDs = new Dictionary<int, int>();
+
+			foreach (var folder in restored.Folders)
+			{
+				var newID = CreateFolder(folder.Name);
+				if (newID != 0)
+				{
+					folderIDs[folder.FolderID] = newID;
+				}
+			}
+
+			var count = 0;
+
+			foreach (var favorite in restored.Folders.SelectMany(f => f.Items)
+				.Concat(restored.Items))
+			{
+				favorite.ID = 0;
+
+				if (favorite.FolderID != 0 && folderIDs.TryGetValue(favorite.FolderID, out var newID))
+				{
+					favorite.FolderID = newID;
+				}
+				else
+				{
+					favorite.FolderID = 0;
+				}
+
+				// a duplicate target is skipped by the unique index; the ids of the mirror are
+				// not the ids of this database, so this is deduplication, not repair
+				if (WriteFavorite(favorite, out var duplicate) && !duplicate)
+				{
+					count++;
+				}
+			}
+
+			logger.WriteLine($"favorites: restored {count} of {total} from the mirror file");
+
+			// write back with the new ids, so the mirror and the database agree again
+			WriteMirror();
+		}
+
+
+		/// <summary>
+		/// Writes the whole collection through to the mirror file. Called after every change,
+		/// so the mirror is never older than the last change that succeeded.
+		/// </summary>
+		private void WriteMirror()
+		{
+			// reading the full collection is a small query on a small catalog; the mirror
+			// exists so this file can be picked up when the database is gone
+			new FavoritesMirror().Write(ReadFavorites());
+		}
+
+
+		/// <summary>
+		/// Temporary migration from old XML file to DB		/// </summary>
 		private void MigrateFavoritesFile()
 		{
 			var filer = new FavoritesFileProvider();
@@ -361,6 +456,7 @@ namespace River.OneMoreAddIn.Commands.Favorites
 				var folderID = (long)cmd.ExecuteScalar();
 
 				logger.WriteLine($"created favorites folder {name} ({folderID})");
+				WriteMirror();
 				return (int)folderID;
 			}
 			catch (Exception exc)
@@ -387,6 +483,7 @@ namespace River.OneMoreAddIn.Commands.Favorites
 			{
 				cmd.ExecuteNonQuery();
 				logger.WriteLine($"delete favorite {favoriteID}");
+				WriteMirror();
 			}
 			catch (Exception exc)
 			{
@@ -427,6 +524,7 @@ namespace River.OneMoreAddIn.Commands.Favorites
 
 				transaction.Commit();
 				logger.WriteLine($"deleted favorites folder {folderID}");
+				WriteMirror();
 			}
 			catch (Exception exc)
 			{
@@ -637,6 +735,7 @@ ORDER BY folderName COLLATE NOCASE NULLS LAST, sortOrder, name COLLATE NOCASE;
 			{
 				cmd.ExecuteNonQuery();
 				logger.Verbose($"updated target of favorite {favorite.ID}");
+				WriteMirror();
 				return true;
 			}
 			catch (Exception exc)
@@ -674,6 +773,7 @@ ORDER BY folderName COLLATE NOCASE NULLS LAST, sortOrder, name COLLATE NOCASE;
 			{
 				cmd.ExecuteNonQuery();
 				logger.WriteLine($"renamed favorites folder {folderID} to {name}");
+				WriteMirror();
 				return true;
 			}
 			catch (Exception exc)
@@ -717,6 +817,7 @@ ORDER BY folderName COLLATE NOCASE NULLS LAST, sortOrder, name COLLATE NOCASE;
 			{
 				cmd.ExecuteNonQuery();
 				logger.Verbose($"updated favorite {favorite.ID}");
+				WriteMirror();
 			}
 			catch (Exception exc)
 			{
@@ -823,6 +924,7 @@ ORDER BY folderName COLLATE NOCASE NULLS LAST, sortOrder, name COLLATE NOCASE;
 			try
 			{
 				cmd.ExecuteNonQuery();
+				WriteMirror();
 			}
 			catch (Exception exc)
 			{
