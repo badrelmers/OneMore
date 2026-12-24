@@ -377,9 +377,13 @@ namespace River.OneMoreAddIn.Settings
 		{
 			if (disposing)
 			{
+				// a rebuild still running is cancelled; its task observes the token and ends
 				rebuildSource?.Cancel();
 				rebuildSource?.Dispose();
 				rebuildSource = null;
+
+				// the designer's container, as every designer file disposes it
+				components?.Dispose();
 			}
 
 			base.Dispose(disposing);

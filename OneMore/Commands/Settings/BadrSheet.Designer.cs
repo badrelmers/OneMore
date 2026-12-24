@@ -41,7 +41,7 @@ namespace River.OneMoreAddIn.Settings
 			this.introBox.ForeColor = System.Drawing.SystemColors.ControlText;
 			this.introBox.Location = new System.Drawing.Point(13, 8);
 			this.introBox.Name = "introBox";
-			this.introBox.Padding = new System.Drawing.Padding(0, 0, 0, 24);
+			this.introBox.Padding = new System.Windows.Forms.Padding(0, 0, 0, 24);
 			this.introBox.Size = new System.Drawing.Size(772, 66);
 			this.introBox.TabIndex = 0;
 			this.introBox.Text = "All periodic background work, in one place. Everything is off by default in this build"

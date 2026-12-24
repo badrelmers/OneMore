@@ -132,11 +132,14 @@ namespace River.OneMoreAddIn.TextIndex
 		/// <param name="finder">The expression that tests each paragraph</param>
 		/// <param name="token">Cancels the search</param>
 		/// <param name="includeOcr">True to include the text recognized in images</param>
+		/// <param name="indexOnly">True to mark the answer as the whole answer</param>
+		/// <param name="onStatus">Optional, told how far the load has got</param>
 		internal static IndexedHits Load(
 			IndexProvider provider, string match, Regex finder, CancellationToken token,
-			bool includeOcr = false)
+			bool includeOcr = false, bool indexOnly = false,
+			Func<IndexLoadStatus, bool> onStatus = null)
 		{
-			return Load(provider, match, finder.IsMatch, token, includeOcr);
+			return Load(provider, match, finder.IsMatch, token, includeOcr, indexOnly, onStatus);
 		}
 
 

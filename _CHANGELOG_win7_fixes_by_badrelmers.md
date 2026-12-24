@@ -34,6 +34,21 @@ Base: upstream OneMore main `acda722d` (8.1.1+17, 2026-12-18).
 - The sheet now shows the index status line (pages / paragraphs / MB, read in the
   background so the dialog never freezes), refreshed after a rebuild or a delete.
 
+## [v13 r1] — 2026-12-24
+### Fixed
+- Compile errors of the first v13 build:
+  - `BadrSheet.Designer.cs` referenced `System.Drawing.Padding`, which does not exist —
+    padding is a `System.Windows.Forms` type (CS0234).
+  - The Regex-finder overload of `IndexedHits.Load` did not take the new `indexOnly` /
+    `onStatus` parameters, so the public overload's inner call could not resolve (CS1503).
+  - The new resource keys were added to `Resources.resx` but editing a .resx outside Visual
+    Studio does not regenerate `Resources.Designer.cs`, so every `Resx.SearchDialog_*`
+    reference failed (CS0117). The eight generated properties are now part of the patch, in
+    the generator's own style and sorted order; the audit checks all `Resx.` references
+    project-wide against the generated properties so this cannot happen again.
+  - The unused `components` warning (CS0414) is gone: the sheet's `Dispose` now disposes the
+    designer container as every stock sheet does.
+
 ## [v12 r1] — 2026-12-23
 ### Fixed
 - CS0234 compile error in the new _badr sheet: it imported
